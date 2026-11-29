@@ -14,9 +14,6 @@ PKG_NAME:=luci-app-music-remote-center
 PKG_VERSION:=1
 PKG_RELEASE:=6
 
-define Package/$(PKG_NAME)/install
-endef
-
-include ../../luci.mk
+include $(TOPDIR)/feeds/luci/luci.mk
 
 # call BuildPackage - OpenWrt buildroot signature

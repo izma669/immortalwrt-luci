@@ -7,8 +7,8 @@ m = Map("owntone")
 m.title = translate("Music Remote Center")
 m.description = translate("Music Remote Center is a DAAP (iTunes Remote), MPD (Music Player Daemon) and RSP (Roku) media server.")
 
--- 正在播放 / 状态展示已经移到 888 端口的“音乐中心”，
--- 这里只保留播放设置、定时音量、服务设置和日志。
+-- 1. 正在播放状态框
+m:section(SimpleSection).template = "owntone/owntone_status"
 
 -- ==================== 标签页定义 ====================
 s = m:section(TypedSection, "owntone")
@@ -22,62 +22,6 @@ s:tab("advanced", translate("高级设置"))
 s:tab("logs",     translate("日志查看"))
 
 -- ==================== 播放控制选项 ====================
--- 运行状态 + OwnTone 3689 入口
-local owntone_port = require("luci.model.uci").cursor():get("owntone", "owntone", "port") or "3689"
-local owntone_state = s:taboption("playback", DummyValue, "_owntone_state", translate("运行状态"))
-owntone_state.rawhtml = true
-local state_html = [[
-<div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:2px 0;">
-    <span id="owntone-state-dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#bbb;"></span>
-    <span id="owntone-state-text" style="font-weight:600;">读取中...</span>
-    <span id="owntone-state-now" style="color:#666;font-size:13px;"></span>
-    <a id="owntone-open-btn" class="cbi-button cbi-button-apply" target="_blank" rel="noopener" style="margin-left:auto;">打开 OwnTone 3689</a>
-</div>
-<script type="text/javascript">
-(function() {
-    var port = '__PORT__';
-    var btn = document.getElementById('owntone-open-btn');
-    if (btn) btn.href = 'http://' + location.hostname + ':' + port + '/';
-    var dot = document.getElementById('owntone-state-dot');
-    var text = document.getElementById('owntone-state-text');
-    var now = document.getElementById('owntone-state-now');
-    var names = { play: '播放中', pause: '已暂停', stop: '已停止' };
-    function paint(d) {
-        if (!dot || !text) return;
-        if (d && d.running) {
-            dot.style.background = '#2fb344';
-            text.style.color = '#2fb344';
-            text.textContent = '运行中 · ' + (names[d.state] || d.state || '未知');
-        } else {
-            dot.style.background = '#d9534f';
-            text.style.color = '#d9534f';
-            text.textContent = '已停止';
-        }
-        if (now) {
-            if (d && d.title) {
-                now.textContent = d.title + (d.artist ? ' - ' + d.artist : '') + (d.album ? ' · ' + d.album : '');
-            } else {
-                now.textContent = '';
-            }
-        }
-    }
-    function refresh() {
-        var xhr = new XMLHttpRequest();
-        xhr.open('GET', '/cgi-bin/luci/admin/nas/owntone/status', true);
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState === 4 && xhr.status === 200) {
-                try { paint(JSON.parse(xhr.responseText)); } catch (e) {}
-            }
-        };
-        xhr.send();
-    }
-    refresh();
-    setInterval(refresh, 5000);
-})();
-</script>
-]];
-owntone_state.default = state_html:gsub('__PORT__', tostring(owntone_port))
-
 local snd_vol = s:taboption("playback", DummyValue, "_snd_vol", translate("物理声卡音量控制"))
 snd_vol.rawhtml = true
 snd_vol.default = [[
@@ -132,6 +76,79 @@ snd_vol.default = [[
     };
 
     setTimeout(window.loadSoundcardInfo, 300);
+    setInterval(function(){ var s=document.getElementById('hw_vol_slider'); if (s && document.activeElement === s) return; window.loadSoundcardInfo(); }, 3000);
+</script>
+]]
+
+-- SOFTVOL 软件音量（asound.conf 里 softvol 控件，紧挨着物理声卡音量）
+local softvol = s:taboption("playback", DummyValue, "_softvol_vol", translate("SOFTVOL 音量控制"))
+softvol.rawhtml = true
+softvol.default = [[
+<div style="padding: 4px 0 12px 0;">
+    <div style="display: flex; align-items: center; gap: 12px; max-width: 400px;">
+        <input type="range" id="sv_vol_slider" min="0" max="100" value="50"
+               style="flex: 1; cursor: pointer;"
+               oninput="document.getElementById('sv_vol_val').innerText = this.value + '%'"
+               onchange="window.applySoftvolVolume(this.value)">
+        <span id="sv_vol_val" style="font-weight: bold; width: 45px; text-align: right;">--%</span>
+    </div>
+    <div id="sv_info" style="color: #666; font-size: 13px; margin-top: 6px;">正在读取 SOFTVOL 音量...</div>
+</div>
+<script type="text/javascript">
+(function() {
+    var base = '/cgi-bin/luci/admin/nas/owntone';
+
+    function paint(res) {
+        var s = document.getElementById('sv_vol_slider');
+        var v = document.getElementById('sv_vol_val');
+        var i = document.getElementById('sv_info');
+        if (!s) return;
+        if (res && res.available) {
+            s.disabled = false;
+            s.value = res.volume;
+            if (v) v.innerText = res.volume + '%';
+            if (i) i.innerHTML = '当前声卡: <b>hw:' + res.card + '</b> | 控制项: <b>Softvol</b>（软件音量）';
+        } else {
+            s.disabled = true;
+            if (v) v.innerText = '--%';
+            if (i) i.innerHTML = '<span style="color:#c80;">SOFTVOL 控件暂不可用（先播放一次，控件会自动出现）</span>';
+        }
+    }
+
+    window.loadSoftvolInfo = function() {
+        var x = new XMLHttpRequest();
+        x.open('GET', base + '/get_softvol', true);
+        x.onreadystatechange = function() {
+            if (x.readyState === 4 && x.status === 200) {
+                try { paint(JSON.parse(x.responseText)); } catch (e) {}
+            }
+        };
+        x.send();
+    };
+
+    window.applySoftvolVolume = function(val) {
+        var x = new XMLHttpRequest();
+        x.open('POST', base + '/set_softvol', true);
+        x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        x.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        x.onreadystatechange = function() {
+            if (x.readyState === 4 && x.status === 200) {
+                try {
+                    var r = JSON.parse(x.responseText);
+                    if (r && !r.success && r.error) alert(r.error);
+                } catch (e) {}
+            }
+        };
+        x.send('volume=' + encodeURIComponent(val));
+    };
+
+    setTimeout(window.loadSoftvolInfo, 500);
+    setInterval(function() {
+        var s = document.getElementById('sv_vol_slider');
+        if (s && document.activeElement === s) return;
+        window.loadSoftvolInfo();
+    }, 5000);
+})();
 </script>
 ]]
 
@@ -150,148 +167,246 @@ autoplay_repeat.default = "0"
 autoplay_repeat.rmempty = false
 autoplay_repeat:depends("autoplay", "1")
 
--- ==================== 定时控制音量 ====================
-for i = 1, 4 do
-    local time_opts = '<option value="">(未设置)</option>'
-    for h = 0, 23 do
-        for m = 0, 50, 10 do
-            local val = string.format("%02d:%02d", h, m)
-            time_opts = time_opts .. string.format('<option value="%s">%s</option>', val, val)
-        end
+-- ==================== 定时控制音量（音量守护，最多 4 段） ====================
+local vg_uci = require "luci.model.uci".cursor()
+local vg_enabled = vg_uci:get_first("owntone", "owntone", "volguard_enabled") or "0"
+local sv_enabled = vg_uci:get_first("owntone", "owntone", "safevol_enabled") or "1"
+local sv_vol     = vg_uci:get_first("owntone", "owntone", "safevol_volume") or "1"
+
+local vg_time_opts = '<option value="">(未设置)</option>'
+for vh = 0, 23 do
+    for vm = 0, 50, 10 do
+        local vval = string.format("%02d:%02d", vh, vm)
+        vg_time_opts = vg_time_opts .. string.format('<option value="%s">%s</option>', vval, vval)
     end
-
-    local vol_opts = '<option value="">(未设置)</option>'
-    for v = 0, 100, 1 do
-        vol_opts = vol_opts .. string.format('<option value="%d">%d%%</option>', v, v)
-    end
-
-    local html = string.format([[
-    <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px dashed #eee;">
-        <div style="display: flex; align-items: center; min-width: 130px;">
-            <input type="checkbox" id="enable_time%d" name="enable_time%d" value="1" style="margin-right: 8px;" onchange="toggleScheduleRow(%d)">
-            <label for="enable_time%d" style="font-weight: bold; cursor: pointer; margin: 0;">启用定时音量 %d</label>
-        </div>
-        <div id="schedule_fields_%d" style="display: none; gap: 20px; align-items: flex-end;">
-            <div style="display: flex; flex-direction: column;">
-                <label style="font-size: 12px; color: #666; margin-bottom: 4px;">时间点 (HH:MM)</label>
-                <select name="time%d" id="time%d" style="width: 110px; height: 30px; border: 1px solid #ccc; border-radius: 3px; padding: 2px 5px;">%s</select>
-            </div>
-            <div style="display: flex; flex-direction: column;">
-                <label style="font-size: 12px; color: #666; margin-bottom: 4px;">控制目标</label>
-                <select name="target%d" id="target%d" style="width: 220px; height: 30px; border: 1px solid #ccc; border-radius: 3px; padding: 2px 5px;">
-                    <option value="softvol">OwnTone 软件音量（只影响本地播放）</option>
-                    <option value="hw">物理声卡音量（影响全部）</option>
-                </select>
-            </div>
-            <div style="display: flex; flex-direction: column;">
-                <label style="font-size: 12px; color: #666; margin-bottom: 4px;">音量 (%%)</label>
-                <select name="volume%d" id="volume%d" style="width: 90px; height: 30px; border: 1px solid #ccc; border-radius: 3px; padding: 2px 5px;">%s</select>
-            </div>
-        </div>
-    </div>
-    ]], i, i, i, i, i, i, i, i, time_opts, i, i, i, i, vol_opts)
-
-    local row_opt = s:taboption("schedule", DummyValue, "_schedule_row_" .. i)
-    row_opt.rawhtml = true
-    row_opt.default = html
+end
+local vg_vol_opts = ''
+for vv = 0, 100, 1 do
+    vg_vol_opts = vg_vol_opts .. string.format('<option value="%d">%d%%</option>', vv, vv)
+end
+local sv_vol_opts = ''
+for vv = 0, 100, 1 do
+    sv_vol_opts = sv_vol_opts .. string.format('<option value="%d">%d%%</option>', vv, vv)
 end
 
-local apply_btn = s:taboption("schedule", DummyValue, "_apply_schedule", translate("应用定时音量设置"))
+-- 把旧的 all/workday/weekend 转成 1..7 的列表；nil 表示“还没保存过”，默认每天
+local function days_norm(raw)
+    if raw == nil then return "1,2,3,4,5,6,7" end
+    if raw == "all" then return "1,2,3,4,5,6,7" end
+    if raw == "workday" then return "1,2,3,4,5" end
+    if raw == "weekend" then return "6,7" end
+    return raw
+end
+
+local intro = s:taboption("schedule", DummyValue, "_volguard_intro", translate("音量守护"))
+intro.rawhtml = true
+do
+    local tpl = [[
+<div style="margin:4px 0 12px 0;padding:8px 10px;border:1px solid #cfe3f7;background:#f6fbff;border-radius:4px;font-size:12px;color:#555;line-height:1.7;">
+  <b>音量守护</b>：重启或声卡重新插拔后先把音量压到“安全音量”，其余时间按下面时段锁定；每 5 秒检查一次，时段可跨夜，日期按星期勾选，每个时段可单独开关。
+  <div style="margin-top:6px;display:flex;align-items:center;gap:16px;justify-content:flex-start;">
+    <label style="display:flex;align-items:center;gap:5px;font-weight:bold;color:#333;">
+      <input type="checkbox" id="vg_enabled" __VG_CHK__> 启用守护
+    </label>
+    <label style="display:flex;align-items:center;gap:5px;color:#333;">
+      <input type="checkbox" id="sv_enabled" __SV_CHK__> 重启后先压到
+    </label>
+    <select id="sv_volume" style="width:62px;height:26px;border:1px solid #ccc;border-radius:3px;">__SV_OPTS__</select>
+  </div>
+</div>
+<script type="text/javascript">
+(function(){
+  function setSel(id, val){ var el=document.getElementById(id); if(!el) return; for(var i=0;i<el.options.length;i++){ if(el.options[i].value===val){ el.selectedIndex=i; return; } } }
+  setSel('sv_volume','__SV_VOL__');
+  var c1=document.getElementById('vg_enabled'); if(c1) c1.checked = ('__VG_EN__' === '1');
+  var c2=document.getElementById('sv_enabled'); if(c2) c2.checked = ('__SV_EN__' === '1');
+})();
+document.addEventListener('DOMContentLoaded', function(){
+  var rows = document.querySelectorAll('.cbi-value');
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].querySelector('[id^="vg"]')) {
+      var t = rows[i].querySelector('.cbi-value-title');
+      if (t) t.style.display = 'none';
+      var f = rows[i].querySelector('.cbi-value-field');
+      if (f) { f.style.width = '100%'; f.style.marginLeft = '0'; }
+    }
+  }
+});
+</script>
+]]
+    local html = tpl:gsub('__VG_CHK__', function() return (vg_enabled == "1") and "checked" or "" end)
+    html = html:gsub('__SV_CHK__', function() return (sv_enabled == "1") and "checked" or "" end)
+    html = html:gsub('__SV_OPTS__', function() return sv_vol_opts end)
+    html = html:gsub('__SV_VOL__', function() return sv_vol end)
+    html = html:gsub('__VG_EN__', function() return vg_enabled end)
+    html = html:gsub('__SV_EN__', function() return sv_enabled end)
+    intro.default = html
+end
+
+local vg_state = s:taboption("schedule", DummyValue, "_volguard_state", "")
+vg_state.rawhtml = true
+vg_state.default = [[
+<div style="margin:0 0 12px 0;padding:8px 10px;border:1px solid #dcdcdc;background:#fcfcfc;border-radius:4px;font-size:13px;line-height:1.7;">
+  <span id="vg_state_text" style="color:#666;">读取中…</span>
+</div>
+<script type="text/javascript">
+(function(){
+  function vgTargetName(t){
+    if (t === 'softvol') return '只锁 OwnTone';
+    if (t === 'hw') return '只锁物理声卡';
+    return 'OwnTone + 物理声卡';
+  }
+  function vgNum(v){ return (typeof v === 'number' && v >= 0) ? (v + '%') : '--'; }
+  function vgRefreshState(){
+    var x = new XMLHttpRequest();
+    x.open('GET', '/cgi-bin/luci/admin/nas/owntone/status', true);
+    x.onreadystatechange = function(){
+      if (x.readyState !== 4 || x.status !== 200) return;
+      var r;
+      try { r = JSON.parse(x.responseText); } catch(e) { return; }
+      var box = document.getElementById('vg_state_text');
+      if (!box) return;
+      var slot;
+      if (r.active_slot && r.active_slot > 0) {
+        slot = '时段' + r.active_slot + '（' + r.slot_start + ' - ' + r.slot_end +
+               ' → ' + r.slot_volume + '%，目标：' + vgTargetName(r.slot_target) + '）';
+      } else {
+        slot = '无（当前不在任何启用的时段内）';
+      }
+      box.innerHTML = 'OwnTone 音量：<b>' + vgNum(r.owntone_volume) + '</b>' +
+        '　|　物理声卡（' + r.hw_control + '，card ' + r.hw_card + '）：<b>' + vgNum(r.hw_volume) + '</b>' +
+        '　|　SOFTVOL：<b>' + vgNum(r.softvol_volume) + '</b>' +
+        '　|　当前生效：<b>' + slot + '</b>';
+    };
+    x.send();
+  }
+  vgRefreshState();
+  setInterval(vgRefreshState, 3000);
+})();
+</script>
+]]
+
+
+local row_tpl = [[
+<div style="display:flex;align-items:center;gap:8px;white-space:nowrap;overflow-x:auto;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed #eee;font-size:13px;">
+  <label style="display:flex;align-items:center;gap:4px;font-weight:bold;min-width:96px;"><input type="checkbox" id="vg__I___en" __EN_CHK__> 时段 __I__</label>
+  <span style="color:#666;font-size:12px;">开始</span>
+  <select id="vg__I___start" style="width:66px;height:26px;border:1px solid #ccc;border-radius:3px;">__TIME_OPTS__</select>
+  <span style="color:#666;font-size:12px;">结束</span>
+  <select id="vg__I___end" style="width:66px;height:26px;border:1px solid #ccc;border-radius:3px;">__TIME_OPTS__</select>
+  <span style="color:#666;font-size:12px;">日期</span>
+  <span style="display:flex;gap:4px;align-items:center;">
+    <label style="display:flex;align-items:center;gap:1px;"><input type="checkbox" id="vg__I___d1">一</label>
+    <label style="display:flex;align-items:center;gap:1px;"><input type="checkbox" id="vg__I___d2">二</label>
+    <label style="display:flex;align-items:center;gap:1px;"><input type="checkbox" id="vg__I___d3">三</label>
+    <label style="display:flex;align-items:center;gap:1px;"><input type="checkbox" id="vg__I___d4">四</label>
+    <label style="display:flex;align-items:center;gap:1px;"><input type="checkbox" id="vg__I___d5">五</label>
+    <label style="display:flex;align-items:center;gap:1px;"><input type="checkbox" id="vg__I___d6">六</label>
+    <label style="display:flex;align-items:center;gap:1px;"><input type="checkbox" id="vg__I___d7">日</label>
+  </span>
+  <span style="color:#666;font-size:12px;">音量</span>
+  <select id="vg__I___volume" style="width:58px;height:26px;border:1px solid #ccc;border-radius:3px;">__VOL_OPTS__</select>
+  <span style="color:#666;font-size:12px;">目标</span>
+  <select id="vg__I___target" style="width:132px;height:26px;border:1px solid #ccc;border-radius:3px;">
+    <option value="both">OwnTone + 物理声卡</option>
+    <option value="softvol">只锁 OwnTone</option>
+    <option value="hw">只锁物理声卡</option>
+  </select>
+</div>
+<script type="text/javascript">
+(function(){
+  var days = '__DAYS__'.split(',');
+  for (var d = 1; d <= 7; d++) {
+    var el = document.getElementById('vg__I___d' + d);
+    if (el) el.checked = (days.indexOf('' + d) >= 0);
+  }
+  function setSel(id, val){ var el=document.getElementById(id); if(!el) return; for(var i=0;i<el.options.length;i++){ if(el.options[i].value===val){ el.selectedIndex=i; return; } } }
+  setSel('vg__I___start','__START__');
+  setSel('vg__I___end','__END__');
+  setSel('vg__I___volume','__VOL__');
+  setSel('vg__I___target','__TGT__');
+})();
+</script>
+]]
+
+for i = 1, 4 do
+    local s_start = vg_uci:get_first("owntone", "owntone", "vg" .. i .. "_start") or ""
+    local s_end   = vg_uci:get_first("owntone", "owntone", "vg" .. i .. "_end") or ""
+    local s_vol   = vg_uci:get_first("owntone", "owntone", "vg" .. i .. "_volume") or "5"
+    local s_tgt   = vg_uci:get_first("owntone", "owntone", "vg" .. i .. "_target") or "both"
+    local s_days  = days_norm(vg_uci:get_first("owntone", "owntone", "vg" .. i .. "_days"))
+    local s_en    = vg_uci:get_first("owntone", "owntone", "vg" .. i .. "_en")
+    if s_en == nil then s_en = "1" end
+
+    local html = row_tpl:gsub('__I__', function() return tostring(i) end)
+    html = html:gsub('__TIME_OPTS__', function() return vg_time_opts end)
+    html = html:gsub('__VOL_OPTS__', function() return vg_vol_opts end)
+    html = html:gsub('__START__', function() return s_start end)
+    html = html:gsub('__END__', function() return s_end end)
+    html = html:gsub('__DAYS__', function() return s_days end)
+    html = html:gsub('__VOL__', function() return s_vol end)
+    html = html:gsub('__TGT__', function() return s_tgt end)
+    html = html:gsub('__EN_CHK__', function() return (s_en == "1") and "checked" or "" end)
+
+    local row = s:taboption("schedule", DummyValue, "_volguard_row_" .. i)
+    row.rawhtml = true
+    row.default = html
+end
+
+local apply_btn = s:taboption("schedule", DummyValue, "_apply_volguard", translate("应用音量守护设置"))
 apply_btn.rawhtml = true
 apply_btn.default = [[
-
-<button type="button" class="cbi-button cbi-button-apply" onclick="applySchedule()">应用定时音量设置</button>
-<div id="schedule_status" style="color:#666;font-size:12px;margin-top:6px;"></div>
+<button type="button" class="cbi-button cbi-button-apply" onclick="applyVolGuard()">应用音量守护设置</button>
+<div id="vg_status" style="color:#666;font-size:12px;margin-top:6px;"></div>
 <script type="text/javascript">
-function toggleScheduleRow(index) {
-    var cb = document.getElementById('enable_time' + index);
-    var fields = document.getElementById('schedule_fields_' + index);
-    if (cb && fields) {
-        fields.style.display = cb.checked ? 'flex' : 'none';
+function vgVal(id){ var el=document.getElementById(id); return el ? el.value : ''; }
+function vgChk(id){ var el=document.getElementById(id); return (el && el.checked) ? '1' : '0'; }
+function vgDays(i){
+  var out = [];
+  for (var d = 1; d <= 7; d++) {
+    var el = document.getElementById('vg' + i + '_d' + d);
+    if (el && el.checked) out.push(d);
+  }
+  return out.join(',');
+}
+window.applyVolGuard = function(){
+  var st = document.getElementById('vg_status');
+  var p = {
+    enabled: vgChk('vg_enabled'),
+    safevol: vgChk('sv_enabled'),
+    safevol_volume: vgVal('sv_volume') || '1'
+  };
+  for (var i = 1; i <= 4; i++) {
+    p['vg' + i + '_en']     = vgChk('vg' + i + '_en');
+    p['vg' + i + '_start']  = vgVal('vg' + i + '_start');
+    p['vg' + i + '_end']    = vgVal('vg' + i + '_end');
+    p['vg' + i + '_days']   = vgDays(i);
+    p['vg' + i + '_volume'] = vgVal('vg' + i + '_volume') || '5';
+    p['vg' + i + '_target'] = vgVal('vg' + i + '_target') || 'both';
+  }
+  st.innerHTML = '<span style="color:#666;">提交中...</span>';
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', '/cgi-bin/luci/admin/nas/owntone/apply_volguard', true);
+  xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  xhr.onreadystatechange = function(){
+    if (xhr.readyState !== 4) return;
+    if (xhr.status === 200) {
+      try {
+        var r = JSON.parse(xhr.responseText);
+        st.innerHTML = r.success
+          ? '<span style="color:green;">✓ 已保存 ' + r.count + ' 个守护时段，安全音量 ' + r.safevol + '%%</span>'
+          : '<span style="color:red;">✗ 保存失败</span>';
+      } catch(e) {
+        st.innerHTML = '<span style="color:green;">✓ 已保存</span>';
+      }
+    } else {
+      st.innerHTML = '<span style="color:red;">✗ 失败 (HTTP ' + xhr.status + ')</span>';
     }
-}
-function getFlagValue(suffix) {
-    var el = document.getElementById(suffix);
-    return (el && el.checked) ? '1' : '0';
-}
-function getInputValue(suffix) {
-    var el = document.getElementById(suffix);
-    return el ? el.value : '';
-}
-function setFlagValue(suffix, val) {
-    var el = document.getElementById(suffix);
-    if (el) {
-        el.checked = (val === '1' || val === 1);
-        if (suffix.indexOf('enable_time') !== -1) {
-            var idx = suffix.replace('enable_time', '');
-            toggleScheduleRow(idx);
-        }
-    }
-}
-function setInputValue(suffix, val) {
-    var el = document.getElementById(suffix);
-    if (el) el.value = val;
-}
-
-function applySchedule() {
-    var params = {};
-    for (var i = 1; i <= 4; i++) {
-        params['enable_time' + i] = getFlagValue('enable_time' + i);
-        params['time' + i]        = getInputValue('time' + i);
-        params['target' + i]      = getInputValue('target' + i) || 'softvol';
-        params['volume' + i]      = getInputValue('volume' + i);
-    }
-    var status = document.getElementById('schedule_status');
-    status.innerHTML = '<span style="color:#666;">提交中...</span>';
-    var xhr = new XMLHttpRequest();
-    xhr.open('POST', '/cgi-bin/luci/admin/nas/owntone/apply_schedule', true);
-    xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-    xhr.onreadystatechange = function() {
-        if (xhr.readyState === 4) {
-            if (xhr.status === 200) {
-                try {
-                    var res = JSON.parse(xhr.responseText);
-                    status.innerHTML = '<span style="color:green;">✓ 已更新 ' + (res.count || 0) + ' 条定时任务</span>';
-                } catch(e) {
-                    status.innerHTML = '<span style="color:green;">✓ 已提交</span>';
-                }
-            } else {
-                status.innerHTML = '<span style="color:red;">✗ 更新失败 (HTTP ' + xhr.status + ')</span>';
-            }
-        }
-    };
-    var body = Object.keys(params).map(function(k) {
-        return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
-    }).join('&');
-    xhr.send(body);
-}
-
-setTimeout(function() {
-    try {
-        var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/cgi-bin/luci/admin/nas/owntone/sync_schedule', true);
-        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-        xhr.onreadystatechange = function() {
-            if (xhr.readyState === 4 && xhr.status === 200) {
-                try {
-                    var res = JSON.parse(xhr.responseText);
-                    if (res.success && res.tasks) {
-                        for (var i = 1; i <= 4; i++) {
-                            var t = res.tasks[i-1] || res.tasks[i] || { enable: '0', time: '', target: 'softvol', volume: '' };
-                            setFlagValue('enable_time' + i, t.enable);
-                            setInputValue('time' + i, t.time);
-                            setInputValue('target' + i, t.target);
-                            setInputValue('volume' + i, t.volume);
-                        }
-                    }
-                } catch(e) { console.log('sync parse error:', e); }
-            }
-        };
-        xhr.send();
-    } catch(e) { console.log('sync_schedule error:', e); }
-}, 800);
+  };
+  var body = Object.keys(p).map(function(k){ return encodeURIComponent(k) + '=' + encodeURIComponent(p[k]); }).join('&');
+  xhr.send(body);
+};
 </script>
-
 ]]
 
 -- ==================== 基本设置 ====================
@@ -311,7 +426,65 @@ directories = s:taboption("basic", Value, "directories", translate("Music Direct
 directories.default = "/opt/music"
 directories.rmempty = false
 
--- ===== 目录选择器 + 数据库文件名辅助输入框 =====
+local db_rebuild = s:taboption("basic", DummyValue, "_db_rebuild", "")
+db_rebuild.rawhtml = true
+db_rebuild.default = [[
+<div id="db_rebuild_holder" style="display:none;">
+  <button type="button" class="cbi-button cbi-button-reset" id="db_rebuild_btn" onclick="rebuildOwntoneDb()">重建数据库</button>
+  <span id="db_rebuild_desc" style="color:#888;font-size:12px;margin-left:8px;">删除 songs.db 后重新扫描，歌曲多时需要几分钟</span>
+</div>
+<script type="text/javascript">
+window.rebuildOwntoneDb = function() {
+    if (!confirm('确定删除数据库并重新扫描吗？')) return;
+    var btn = document.getElementById('db_rebuild_btn');
+    if (!btn) return;
+    btn.disabled = true;
+    var old = btn.innerText;
+    btn.innerText = '重建中...';
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', window.owntoneBaseUrl + '/rebuild_db', true);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState !== 4) return;
+        btn.disabled = false;
+        btn.innerText = old;
+        if (xhr.status === 200) {
+            alert('已删除数据库并重启服务，正在重新扫描。');
+            setTimeout(function(){ location.reload(); }, 1500);
+        } else {
+            alert('操作失败 (HTTP ' + xhr.status + ')');
+        }
+    };
+    xhr.send();
+};
+// 把“重建数据库”按钮挪到“数据库文件路径”输入框右边，并隐藏原来那一行
+document.addEventListener('DOMContentLoaded', function() {
+    var holder = document.getElementById('db_rebuild_holder');
+    var btn = document.getElementById('db_rebuild_btn');
+    var desc = document.getElementById('db_rebuild_desc');
+    if (!holder || !btn) return;
+
+    var inputs = document.querySelectorAll('input[type="text"]');
+    var target = null;
+    for (var k = 0; k < inputs.length; k++) {
+        if (inputs[k].name && inputs[k].name.indexOf('.db_path') !== -1) { target = inputs[k]; break; }
+    }
+    if (!target) return;
+
+    var field = target.parentNode;
+    target.style.verticalAlign = 'middle';
+    btn.style.verticalAlign = 'middle';
+    btn.style.marginLeft = '8px';
+    field.appendChild(btn);
+    if (desc) { desc.style.verticalAlign = 'middle'; field.appendChild(desc); }
+
+    var row = holder;
+    while (row && ((' ' + (row.className || '') + ' ').indexOf(' cbi-value ') === -1)) { row = row.parentNode; }
+    if (row && row.className) { row.style.display = 'none'; }
+});
+</script>
+]]
+
 local dir_picker = s:taboption("basic", DummyValue, "_dir_picker", "")
 dir_picker.rawhtml = true
 dir_picker.default = [[
@@ -695,17 +868,51 @@ snd_refresh.default = [[
 </script>
 ]]
 
-local reload_usb_btn = s:taboption("advanced", Button, "reload_usb_btn", translate("Reload USB Sound Loadable Kernel Module"))
-reload_usb_btn.inputstyle = "reload"
-function reload_usb_btn.write(self, section)
-    sys.call("rmmod snd_usb_audio >/dev/null 2>&1; modprobe snd_usb_audio >/dev/null 2>&1")
-end
-
-local alsa_init_btn = s:taboption("advanced", Button, "alsa_init_btn", translate("Initialize All Sound Cards"))
-alsa_init_btn.inputstyle = "reload"
-function alsa_init_btn.write(self, section)
-    sys.call("alsactl init >/dev/null 2>&1")
-end
+local usb_fix = s:taboption("advanced", DummyValue, "_usb_fix", translate("恢复 USB 声卡（重新绑定驱动）"))
+usb_fix.rawhtml = true
+usb_fix.default = [[
+<div style="padding: 10px 0;">
+    <button type="button" class="cbi-button cbi-button-apply" id="usb_fix_btn" onclick="fixUsbAudio()">恢复 USB 声卡</button>
+    <span id="usb_fix_msg" style="margin-left:10px;color:#888;font-size:12px;"></span>
+    <div style="color:#888;font-size:12px;line-height:1.7;margin-top:8px;">
+        <b>作用：</b>VirtualHere 共享过 USB 声卡后，内核可能不会自动把接口绑回 snd-usb-audio，导致“没有声卡”。<br>
+        本按钮会：解绑接口 → 重载 snd-usb-audio → 绑回音频控制接口 → 重启 OwnTone / AirPlay / DLNA。<br>
+        <b>不用重启路由器</b>，几秒钟完成。
+    </div>
+</div>
+<script type="text/javascript">
+window.fixUsbAudio = function() {
+    var btn = document.getElementById('usb_fix_btn');
+    var msg = document.getElementById('usb_fix_msg');
+    if (!btn) return;
+    btn.disabled = true;
+    var old = btn.innerText;
+    btn.innerText = '处理中...';
+    if (msg) msg.innerText = '';
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', window.owntoneBaseUrl + '/usb_audio_refresh', true);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    xhr.onreadystatechange = function() {
+        if (xhr.readyState !== 4) return;
+        btn.disabled = false;
+        btn.innerText = old;
+        try {
+            var r = JSON.parse(xhr.responseText);
+            if (r.success) {
+                if (msg) { msg.style.color = '#0a8f2c'; msg.innerText = '已恢复：' + (r.pcm || '').split('\n')[0]; }
+                alert('USB 声卡已恢复，服务已重启。');
+            } else {
+                if (msg) { msg.style.color = '#d9534f'; msg.innerText = '未能恢复，请确认声卡已插好'; }
+                alert('未能恢复声卡，请看下方 ALSA 诊断。');
+            }
+        } catch (e) {
+            if (msg) { msg.style.color = '#d9534f'; msg.innerText = '请求失败'; }
+        }
+    };
+    xhr.send();
+};
+</script>
+]]
 
 local diag = s:taboption("advanced", DummyValue, "_alsa_diag", translate("ALSA 诊断"))
 diag.rawhtml = true
@@ -754,9 +961,9 @@ end
 
 function log_view.cfgvalue(self, section)
     local data
-    data = sys.exec("logread -e owntone -e forked-daapd 2>/dev/null | tail -n 200")
+    data = sys.exec("[ -f /var/log/owntone.log ] && tail -n 200 /var/log/owntone.log 2>/dev/null")
     if not data or data == "" then
-        data = sys.exec("[ -f /var/log/owntone.log ] && tail -n 200 /var/log/owntone.log 2>/dev/null")
+        data = sys.exec("logread -e owntone -e forked-daapd 2>/dev/null | tail -n 200")
     end
     if not data or data == "" then
         data = sys.exec("[ -f /tmp/log/owntone.log ] && tail -n 200 /tmp/log/owntone.log 2>/dev/null")
@@ -764,6 +971,28 @@ function log_view.cfgvalue(self, section)
     if not data or data == "" then
         data = translate("(暂无日志输出，请确认 Owntone 已启动)") .. "\n"
     end
+
+    -- 在常见的技术报错后面补一句人话，避免用户只看到 “error code 500”
+    local function annotate(line)
+        if line:find("error code 500 (/api/player/play)", 1, true) then
+            return line .. "    ← 播放失败：队列是空的，或音乐库正在扫描"
+        elseif line:find("error code 500 (/api/player/toggle)", 1, true) then
+            return line .. "    ← 播放/暂停失败：队列为空或正在扫描"
+        elseif line:find("Error starting playback", 1, true) then
+            return line .. "    ← 开始播放失败（不是网络问题，通常是没歌可播或声卡被占用）"
+        elseif line:find("Skipping library directory", 1, true) then
+            return line .. "    ← 音乐目录不存在或 SD 卡没挂载"
+        elseif line:find("Database deadlocked", 1, true)
+            or line:find("database table is locked", 1, true) then
+            return line .. "    ← 数据库写入冲突，稍等几秒会自动恢复"
+        elseif line:find("incompatible database", 1, true)
+            or line:find("Database init failed", 1, true) then
+            return line .. "    ← 数据库损坏或版本不兼容"
+        end
+        return line
+    end
+    data = data:gsub("([^\r\n]+)", annotate)
+
     return data
 end
 

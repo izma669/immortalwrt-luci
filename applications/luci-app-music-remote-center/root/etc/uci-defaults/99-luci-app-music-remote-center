@@ -1,0 +1,32 @@
+#!/bin/sh
+# luci-app-music-remote-center 首次启动初始化：
+#   1) 注册 ucitrack（owntone 服务开关跟随 LuCI）
+#   2) 修正本包及常见应用脚本的可执行位（GitHub 网页上传会丢 755）
+#   4) 确保相关服务开机自启
+
+# 1) ucitrack
+uci -q batch <<-EOF >/dev/null
+	delete ucitrack.@owntone[-1]
+	add ucitrack owntone
+	set ucitrack.@owntone[-1].init=owntone
+	commit ucitrack
+EOF
+
+rm -f /tmp/luci-indexcache
+
+# 2) 可执行位（本包优先，其余为常见应用兜底）
+for f in \
+	/etc/init.d/owntone \
+	/usr/bin/owntone-volguard.sh \
+	/usr/bin/usb-audio-refresh.sh \
+
+
+do
+	[ -f "$f" ] && chmod 755 "$f"
+done
+
+
+# 4) 开机自启
+[ -f /etc/init.d/owntone ] && /etc/init.d/owntone enable 2>/dev/null
+
+exit 0
