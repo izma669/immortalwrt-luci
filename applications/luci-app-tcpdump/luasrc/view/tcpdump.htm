@@ -194,7 +194,8 @@ $Id$
 			cell.innerHTML += '<input type="button" onclick="capture_view(\'' + entries[i].name + '\')" class="cbi-button" value ="查看内容" />';
 			cell.innerHTML += '<input type="button" onclick="capture_get(\'filter\', \'' + entries[i].name + '\')" class="cbi-button cbi-button-download" value ="过滤规则" />';
 			cell.lastChild.disabled = !entries[i].filter;
-			cell.innerHTML += '<input type="button" onclick="capture_remove(\'' + entries[i].name + '\')" class="cbi-button cbi-button-reset" value ="删除" />';
+			cell.innerHTML += '<input type="button" onclick="capture_stats(\'' + entries[i].name + '\')" class="cbi-button" value ="统计" />';
+			cell.innerHTML += '<input type="button" onclick="if(confirm(\'确定删除这个抓包文件？\')) capture_remove(\'' + entries[i].name + '\')" class="cbi-button cbi-button-reset" value ="删除" />';
 		}
 		// Add summary row at the end
 		var row = table.insertRow(-1);
@@ -424,6 +425,29 @@ $Id$
 		}
 	});
 	function reloadDecode() { if (currentCap) capture_view(currentCap); }
+	function capture_stats(cap_name) {
+		var modal = document.getElementById('tcpdump_stats_modal');
+		var pre = document.getElementById('tcpdump_stats_text');
+		if (!modal || !pre) return;
+		modal.style.display = 'block';
+		pre.textContent = '统计中...';
+		var x = new XMLHttpRequest();
+		x.open('POST', '<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_stats', true);
+		x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+		x.onreadystatechange = function() {
+			if (x.readyState !== 4) return;
+			try {
+				var r = JSON.parse(x.responseText);
+				if (!r.ok) { pre.textContent = r.error || '统计失败'; return; }
+				var sz = r.size || 0, units = ['B','KB','MB','GB'], ui = 0;
+				while (sz > 1024 && ui < 3) { sz /= 1024; ui++; }
+				pre.textContent = '文件：' + r.name + '\n大小：' + (Math.round(sz * 100) / 100) + ' ' + units[ui] +
+					'\n数据包：' + r.count + ' 个\n开始：' + (r.first || '-') + '\n结束：' + (r.last || '-');
+			} catch(e) { pre.textContent = '统计失败'; }
+		};
+		x.send('name=' + encodeURIComponent(cap_name));
+	}
+
 	function capture_view(cap_name) {
 		var modal = document.getElementById('tcpdump_view_modal');
 		var box = document.getElementById('tcpdump_view_text');
@@ -476,6 +500,15 @@ $Id$
 
 	document.onload = update_poll();
 //]]></script>
+<div id="tcpdump_stats_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9998;">
+	<div style="background:#fff;margin:80px auto;width:520px;border-radius:6px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.3);">
+		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
+			<b>抓包统计</b>
+			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_stats_modal').style.display='none'">关闭</button>
+		</div>
+		<pre id="tcpdump_stats_text" style="margin:0;padding:14px;font-size:13px;line-height:1.7;background:#fff;color:#111;white-space:pre-wrap;">加载中...</pre>
+	</div>
+</div>
 <div id="tcpdump_view_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9999;">
 	<style>.fg{display:inline-flex;align-items:center;}
 .bpf-help{position:relative;cursor:help;font-size:12px;color:#555;}

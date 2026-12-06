@@ -56,6 +56,10 @@ function index()
 				 call("capture_remove"), nil)
 	page.leaf = true
 
+	page = entry({"admin", "network", "tcpdump", "capture_stats"},
+				 call("capture_stats"), nil)
+	page.leaf = true
+
 end
 
 function param_check(ifname, stop_value, stop_unit, filter)
@@ -451,6 +455,36 @@ function capture_decode()
 	end
 	res.matched = #(res.packets or {})
 	res.ok = true
+	luci.http.prepare_content("application/json")
+	luci.http.write_json(res)
+end
+
+function capture_stats()
+	local name = luci.http.formvalue("name") or ""
+	local res = { ok = false }
+	if name == "" or name:find("/", 1, true) or name:find("\\", 1, true) or name:find("..", 1, true) then
+		res.error = "invalid capture name"
+		luci.http.prepare_content("application/json")
+		luci.http.write_json(res)
+		return
+	end
+	local path = tcpdump_cap_folder .. name .. ".pcap"
+	local st = require("nixio.fs").stat(path)
+	if not st then
+		res.error = "capture file not found"
+		luci.http.prepare_content("application/json")
+		luci.http.write_json(res)
+		return
+	end
+	local cnt = luci.sys.exec(string.format("tcpdump -nn -r '%s' 2>/dev/null | wc -l", path)) or "0"
+	local first = luci.sys.exec(string.format("tcpdump -nn -r '%s' -c 1 2>/dev/null", path)) or ""
+	local last = luci.sys.exec(string.format("tcpdump -nn -r '%s' 2>/dev/null | tail -n 1", path)) or ""
+	res.ok = true
+	res.name = name
+	res.size = st.size or 0
+	res.count = tonumber(cnt:gsub("%s+", "")) or 0
+	res.first = first:match("(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+)") or ""
+	res.last = last:match("(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+)") or ""
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)
 end
