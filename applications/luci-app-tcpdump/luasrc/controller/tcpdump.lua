@@ -28,6 +28,18 @@ log_file = tcpdump_root_folder .. "tcpdump.log"
 out_file = tcpdump_root_folder .. "tcpdump.out"
 sleep_file = tcpdump_root_folder .. "tcpdump.sleep"
 
+local savedir_file = "/etc/tcpdump.savedir"
+do
+	local f = io.open(savedir_file, "r")
+	if f then
+		local p = (f:read("*l") or ""):gsub("%s+$", "")
+		f:close()
+		if (p:match("^/mnt/") or p:match("^/tmp/")) and not p:find("..", 1, true) then
+			tcpdump_cap_folder = p:gsub("/+$", "") .. "/"
+		end
+	end
+end
+
 function index()
 	template("myapp-mymodule/helloworld")
 	entry({"admin", "network", "tcpdump"}, template("tcpdump"), _ "Tcpdump", 70).dependent =
@@ -109,11 +121,12 @@ function param_check(ifname, stop_value, stop_unit, filter)
 	return check, message
 end
 
-function capture_start(ifname, stop_value, stop_unit, filter)
+function capture_start(ifname, stop_value, stop_unit, filter, save_dir)
 	ifname = ifname or luci.http.formvalue("ifname")
 	stop_value = stop_value or luci.http.formvalue("stop_value")
 	stop_unit = stop_unit or luci.http.formvalue("stop_unit")
 	filter = filter or luci.http.formvalue("filter")
+	save_dir = save_dir or luci.http.formvalue("save_dir")
 	local active, pid = capture_active()
 	local res = {}
 	local cmd = {}
@@ -126,6 +139,13 @@ function capture_start(ifname, stop_value, stop_unit, filter)
 			cmd["ok"] = false
 			cmd["msg"] = msg
 		else
+			if save_dir and (save_dir:match("^/mnt/") or save_dir:match("^/tmp/")) and not save_dir:find("..", 1, true) then
+				save_dir = save_dir:gsub("/+$", "")
+				os.execute("mkdir -p '" .. save_dir .. "'")
+				tcpdump_cap_folder = save_dir .. "/"
+				local sf = io.open(savedir_file, "w")
+				if sf then sf:write(save_dir .. "\n"); sf:close() end
+			end
 			-- Create temporal folders
 			os.execute("mkdir -p " .. tcpdump_cap_folder)
 			os.execute("mkdir -p " .. tcpdump_filter_folder)

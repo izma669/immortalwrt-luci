@@ -30,6 +30,7 @@ $Id$
 				<th>接口</th>
 				<th colspan='2'>时长 / 包数</th>
 				<th>过滤条件</th>
+				<th>保存目录</th>
 				<th>操作</th>
 			</tr>
 			<tr>
@@ -61,6 +62,32 @@ $Id$
 					<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /></span>
 					<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /></span>
 				</div>
+				</td>
+				<td>
+					<select id="cap_savedir" style="width:190px;">
+						<%
+						local fs = require "nixio.fs"
+						local cur = "/tmp/tcpdump/cap"
+						local f = io.open("/etc/tcpdump.savedir", "r")
+						if f then cur = (f:read("*l") or cur):gsub("%s+$", ""); f:close() end
+						local seen = {}
+						local opts = { cur, "/tmp/tcpdump/cap" }
+						for _, base in ipairs({"/mnt", "/tmp/mnt"}) do
+							for d in fs.glob(base .. "/*") do
+								local st = fs.stat(d)
+								if st and st.type == "dir" then opts[#opts + 1] = d end
+							end
+						end
+						for _, p in ipairs(opts) do
+							if not seen[p] then
+								seen[p] = true
+						%>
+							<option value="<%=p%>"<% if p == cur then %> selected<% end %>><%=p%></option>
+						<%
+							end
+						end
+						%>
+					</select>
 				</td>
 				<td>
 					<input type="button" id="bt_capture" value="加载中" class="cbi-button" disabled />
@@ -138,7 +165,8 @@ $Id$
 			try { j = JSON.parse(x.responseText); } catch(e) {}
 			update_callback(x, j);
 		};
-		x.send('ifname=' + encodeURIComponent(ifname) + '&stop_value=' + encodeURIComponent(stop_value) +
+		var saveDir = (document.getElementById('cap_savedir') || {}).value || '';
+		x.send('save_dir=' + encodeURIComponent(saveDir) + '&ifname=' + encodeURIComponent(ifname) + '&stop_value=' + encodeURIComponent(stop_value) +
 			'&stop_unit=' + encodeURIComponent(stop_unit) + '&filter=' + encodeURIComponent(filter));
 	}
 
