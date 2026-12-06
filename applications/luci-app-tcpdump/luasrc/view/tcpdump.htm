@@ -372,14 +372,14 @@ $Id$
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
 		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>
-		<div style="border-top:1px solid #ddd;height:35%;min-height:180px;display:flex;flex-direction:column;background:#fafafa;">
+		<div style="border-top:1px solid #ddd;height:35%;min-height:180px;display:flex;flex-direction:column;background:#fff;">
 			<div style="padding:4px 10px;font-size:12px;color:#666;display:flex;align-items:center;gap:10px;">详情
 				<select id="detail_mode" onchange="setViewMode(this.value)" style="font-size:12px;">
 					<option value="text">文本</option>
 					<option value="hex">十六进制</option>
 				</select>
 			</div>
-			<pre id="tcpdump_detail" style="margin:0;padding:8px;overflow:auto;flex:1;font-size:12px;line-height:1.35;"></pre>
+			<pre id="tcpdump_detail" style="margin:0;padding:12px;overflow:auto;flex:1;font-size:13px;line-height:1.55;color:#111;background:#fff;font-family:Consolas,Menlo,Monaco,monospace;font-weight:500;"></pre>
 		</div>
 	</div>
 </div>
