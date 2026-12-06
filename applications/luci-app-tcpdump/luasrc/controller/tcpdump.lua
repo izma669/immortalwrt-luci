@@ -392,6 +392,23 @@ function capture_decode()
 		end
 	end
 	flush()
+	local rawhex = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s' -X -c 200 2>/dev/null", path)) or ""
+	local hp, hcur = {}, nil
+	for line in rawhex:gmatch("[^\n]+") do
+		if line:match("^%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+ IP") then
+			hcur = { hex = "" }
+			hp[#hp + 1] = hcur
+		elseif hcur then
+			local body = line:match("^%s*0x%x+:%s*(.*)$")
+			if body then
+				body = body:gsub("%s%s.*$", ""):gsub("%s+$", "")
+				hcur.hex = hcur.hex .. body
+			end
+		end
+	end
+	for i, p in ipairs(res.packets) do
+		if hp[i] then p.hex = hp[i].hex end
+	end
 	res.ok = true
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)
