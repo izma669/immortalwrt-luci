@@ -509,7 +509,7 @@ function capture_stats()
 	res.ok = true
 	res.name = name
 	res.size = st.size or 0
-	res.count = tonumber(cnt:gsub("%s+", "")) or 0
+	res.count = tonumber((cnt:gsub("%s+", ""))) or 0
 	res.first = first:match("(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+)") or ""
 	res.last = last:match("(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+)") or ""
 	luci.http.prepare_content("application/json")

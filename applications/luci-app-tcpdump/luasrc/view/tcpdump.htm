@@ -199,10 +199,10 @@ $Id$
 		}
 		// Add summary row at the end
 		var row = table.insertRow(-1);
-		row.insertCell().innerHTML = '<b><%:All files%></b>';
+		row.insertCell().innerHTML = '<b>全部文件</b>';
 		row.insertCell();
 		row.insertCell().innerHTML = human_size(total_size);
-		row.insertCell().innerHTML = '<input type="button" onclick="capture_get(\'all\')" class="cbi-button cbi-button-download" value ="<%:Download%>" />';
+		row.insertCell().innerHTML = '<input type="button" onclick="capture_get(\'all\')" class="cbi-button cbi-button-download" value ="全部下载" />';
 		row.cells[row.cells.length - 1].innerHTML += '<input type="button" onclick="capture_remove(\'all\')" class="cbi-button cbi-button-reset" value ="删除" />';
 	}
 
