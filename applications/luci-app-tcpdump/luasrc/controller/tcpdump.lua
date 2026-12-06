@@ -368,13 +368,6 @@ function capture_decode()
 	local cmd = string.format("tcpdump -nn -tttt -r '%s'%s %s -c 500 2>/dev/null", path, bpf, opt)
 	local raw = luci.sys.exec(cmd) or ""
 	res.text = raw
-	if filter ~= "" then
-		res.ok = true
-		luci.http.prepare_content("application/json")
-		luci.http.header("Cache-Control", "no-store")
-		luci.http.write_json(res)
-		return
-	end
 	res.packets = {}
 	local cur = nil
 	local function flush()
@@ -403,7 +396,8 @@ function capture_decode()
 		end
 	end
 	flush()
-	local rawhex = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s'%s -X -c 500 2>/dev/null", path, bpf)) or ""
+	local rawhex = ""
+	if filter == "" then rawhex = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s' -X -c 500 2>/dev/null", path)) or "" end
 	local hp, hcur = {}, nil
 	for line in rawhex:gmatch("[^\n]+") do
 		if line:match("^%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+ IP") then
