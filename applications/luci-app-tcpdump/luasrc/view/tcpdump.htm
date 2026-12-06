@@ -569,7 +569,7 @@ $Id$
 	function initFilterPanel() {
 		var panel = document.getElementById('tcpdump_filter_panel');
 		if (!panel) return;
-		var ids = ['cap_filter2','cap_ip_dir','cap_ip','cap_port_dir','cap_port','cap_search','cap_maxpkts'];
+		var ids = ['view_filter','view_ip_dir','view_ip','view_port_dir','view_port','view_search','view_maxpkts'];
 		for (var i = 0; i < ids.length; i++) {
 			var el = document.getElementById(ids[i]);
 			if (!el) continue;
@@ -578,7 +578,8 @@ $Id$
 			panel.appendChild(host);
 		}
 		var help = document.querySelector('.bpf-help');
-		if (help) panel.appendChild(help);
+		var bpfEl = document.getElementById('view_filter');
+		if (help && bpfEl) panel.insertBefore(help, bpfEl); else if (help) panel.appendChild(help);
 	}
 	function toggleFilterPanel() {
 		var panel = document.getElementById('tcpdump_filter_panel');
@@ -598,12 +599,12 @@ $Id$
 		currentCap = cap_name;
 		modal.style.display = 'block';
 		box.innerHTML = '加载中...';
-		var bpf = (document.getElementById('cap_filter2') || {}).value || '';
-		var ip = (document.getElementById('cap_ip') || {}).value || '';
+		var bpf = (document.getElementById('view_filter') || {}).value || '';
+		var ip = (document.getElementById('view_ip') || {}).value || '';
 		var ipDir = (document.getElementById('cap_ip_dir') || {}).value || '';
-		var port = (document.getElementById('cap_port') || {}).value || '';
+		var port = (document.getElementById('view_port') || {}).value || '';
 		var portDir = (document.getElementById('cap_port_dir') || {}).value || '';
-		var search = (document.getElementById('cap_search') || {}).value || '';
+		var search = (document.getElementById('view_search') || {}).value || '';
 		var limit = (document.getElementById('cap_limit') || {}).value || '500';
 		var tailMode = (document.getElementById('cap_tail') || {}).value || '';
 		var x = new XMLHttpRequest();
@@ -615,7 +616,7 @@ $Id$
 				var r = JSON.parse(x.responseText);
 				viewPackets = r.packets || [];
 				buildSessions();
-				var mx = parseInt((document.getElementById('cap_maxpkts') || {}).value, 10);
+				var mx = parseInt((document.getElementById('view_maxpkts') || {}).value, 10);
 				if (mx > 0) viewSessions = viewSessions.filter(function(s) { return s.count <= mx; });
 				lastMatched = r.matched || 0;
 				updateCountMsg();
@@ -690,11 +691,11 @@ $Id$
 			<span style="font-size:12px;color:#555;">视图</span>
 			<select id="cap_view" onchange="setListMode(this.value)" style="width:80px;"><option value="session">会话</option><option value="packet">数据包</option></select>
 			<span class="bpf-help">语法<span class="bpf-tip">udp port 1900 — 只看 UDP 1900 端口<br>tcp and host 192.168.0.187 — 只看该 IP 的 TCP<br>src net 192.168.0.0/24 — 源地址属于该网段<br>icmp — 只看 ICMP（ping）<br>not arp — 排除 ARP<br>udp and port 53 — UDP 53 端口（DNS）</span></span>
-			<input id="cap_filter2" placeholder="BPF" style="width:160px;" />
-			<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /></span>
-			<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /></span>
-			<input id="cap_maxpkts" placeholder="会话最大包数" style="width:105px;" />
-			<input id="cap_search" placeholder="文本内容" style="width:120px;" />
+			<input id="view_filter" placeholder="BPF" style="width:160px;" />
+			<span class="fg"><select id="view_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_ip" placeholder="IP 地址" style="width:110px;" /></span>
+			<span class="fg"><select id="view_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_port" placeholder="端口" style="width:70px;" /></span>
+			<input id="view_maxpkts" placeholder="会话最大包数" style="width:105px;" />
+			<input id="view_search" placeholder="文本内容" style="width:120px;" />
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
 			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
 			<span style="font-size:12px;color:#555;">读取位置</span>
