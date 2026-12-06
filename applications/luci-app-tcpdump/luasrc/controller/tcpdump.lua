@@ -344,6 +344,7 @@ end
 function capture_decode()
 	local name = luci.http.formvalue("name") or ""
 	local mode = luci.http.formvalue("mode") or "ascii"
+	local filter = luci.http.formvalue("filter") or ""
 	local res = { ok = false, text = "" }
 	if name == "" or name:find("/", 1, true) or name:find("\\", 1, true) or name:find("..", 1, true) then
 		res.text = "invalid capture name"
@@ -360,10 +361,20 @@ function capture_decode()
 		return
 	end
 	f:close()
+	if not filter:match("^[%w%s%.:%/%-%*]*$") then filter = "" end
+	local bpf = ""
+	if filter ~= "" then bpf = " '" .. filter .. "'" end
 	local opt = (mode == "hex") and "-X" or "-A"
-	local cmd = string.format("tcpdump -nn -tttt -r '%s' %s -c 200 2>/dev/null", path, opt)
+	local cmd = string.format("tcpdump -nn -tttt -r '%s'%s %s -c 500 2>/dev/null", path, bpf, opt)
 	local raw = luci.sys.exec(cmd) or ""
 	res.text = raw
+	if filter ~= "" then
+		res.ok = true
+		luci.http.prepare_content("application/json")
+		luci.http.header("Cache-Control", "no-store")
+		luci.http.write_json(res)
+		return
+	end
 	res.packets = {}
 	local cur = nil
 	local function flush()
@@ -386,13 +397,13 @@ function capture_decode()
 			local sh, sp = ep(src)
 			local dh, dp = ep(dst)
 			cur = { time = ts, src = sh, sport = sp, dst = dh, dport = dp,
-				proto = (info:match("^(%u+)") or ""), info = info, pl = {} }
+				proto = (info:match("^(%u+)") or ""), info = info, len = tonumber(info:match("length (%d+)")) or 0, pl = {} }
 		elseif cur then
 			cur.pl[#cur.pl + 1] = line
 		end
 	end
 	flush()
-	local rawhex = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s' -X -c 200 2>/dev/null", path)) or ""
+	local rawhex = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s'%s -X -c 500 2>/dev/null", path, bpf)) or ""
 	local hp, hcur = {}, nil
 	for line in rawhex:gmatch("[^\n]+") do
 		if line:match("^%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+ IP") then
