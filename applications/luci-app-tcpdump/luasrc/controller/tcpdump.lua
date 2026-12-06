@@ -363,6 +363,7 @@ function capture_decode()
 	local opt = (mode == "hex") and "-X" or "-A"
 	local cmd = string.format("tcpdump -nn -tttt -r '%s' %s 2>/dev/null | head -n 500", path, opt)
 	res.text = luci.sys.exec(cmd) or ""
+	luci.http.header("Cache-Control", "no-store")
 	res.ok = true
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)

@@ -233,7 +233,7 @@ $Id$
 		modal.style.display = 'block';
 		text.textContent = '加载中...';
 		XHR.get('<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_decode?name=' +
-			encodeURIComponent(cap_name), null, function(xhr) {
+			encodeURIComponent(cap_name) + '&_=' + Date.now(), null, function(xhr) {
 			try {
 				var r = JSON.parse(xhr.responseText);
 				text.textContent = r.text || '';
