@@ -80,6 +80,10 @@ function index()
 				 call("capture_browse"), nil)
 	page.leaf = true
 
+	page = entry({"admin", "network", "tcpdump", "capture_mkdir"},
+				 call("capture_mkdir"), nil)
+	page.leaf = true
+
 end
 
 function param_check(ifname, stop_value, stop_unit, filter)
@@ -489,6 +493,24 @@ function capture_decode()
 	end
 	res.matched = #(res.packets or {})
 	res.ok = true
+	luci.http.prepare_content("application/json")
+	luci.http.write_json(res)
+end
+
+function capture_mkdir()
+	local path = luci.http.formvalue("path") or ""
+	local name = luci.http.formvalue("name") or ""
+	local res = { ok = false }
+	if not path:match("^/[%w%._/%-]*$") or path:find("..", 1, true) or not name:match("^[%w%._%-]+$") then
+		res.error = "invalid path or name"
+		luci.http.prepare_content("application/json")
+		luci.http.write_json(res)
+		return
+	end
+	local target = path:gsub("/+$", "") .. "/" .. name
+	os.execute("mkdir -p '" .. target .. "'")
+	res.ok = true
+	res.path = target
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)
 end

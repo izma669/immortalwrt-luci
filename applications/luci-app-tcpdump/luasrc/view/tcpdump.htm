@@ -481,6 +481,22 @@ $Id$
 		};
 		x.send('path=' + encodeURIComponent(path));
 	}
+	function newDir() {
+		var name = prompt('新目录名称');
+		if (!name) return;
+		var x = new XMLHttpRequest();
+		x.open('POST', '<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_mkdir', true);
+		x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+		x.onreadystatechange = function() {
+			if (x.readyState !== 4) return;
+			try {
+				var r = JSON.parse(x.responseText);
+				if (r.ok) browseDir(r.path); else alert(r.error || '创建失败');
+			} catch(e) { alert('创建失败'); }
+		};
+		x.send('path=' + encodeURIComponent(browseCur) + '&name=' + encodeURIComponent(name));
+	}
+
 	function chooseDir() {
 		var sel = document.getElementById('cap_savedir');
 		if (!sel) return;
@@ -606,6 +622,7 @@ $Id$
 		<div id="dir_list" style="flex:1;overflow:auto;padding:6px 0;"></div>
 		<div style="padding:8px 12px;border-top:1px solid #ddd;display:flex;gap:8px;">
 			<button type="button" class="cbi-button" onclick="browseDir(dirParent)">上一级</button>
+			<button type="button" class="cbi-button" onclick="newDir()">新建文件夹</button>
 			<button type="button" class="cbi-button cbi-button-apply" onclick="chooseDir()">选择当前目录</button>
 		</div>
 	</div>
