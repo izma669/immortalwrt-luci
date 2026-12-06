@@ -396,14 +396,14 @@ $Id$
 			<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /></span>
 			<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /></span>
 			<input id="cap_search" placeholder="文本内容" style="width:120px;" />
+			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
+			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
 			<span style="font-size:12px;color:#555;">处理条目数</span>
 			<select id="cap_limit" style="width:95px;">
 				<option value="300">300 条</option>
 				<option value="500">500 条</option>
 				<option value="1000">1000 条</option>
 			</select>
-			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
-			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
 		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>
