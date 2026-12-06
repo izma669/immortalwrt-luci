@@ -226,7 +226,7 @@ $Id$
 			date.getHours() + ":" + date.getMinutes() + ":" + date.getSeconds()
 	}
 
-	var viewSessions = [], viewPackets = [], viewMode = 'text', viewListMode = 'session', selIdx = 0, sortKey = 'start', sortAsc = true, currentCap = '';
+	var viewSessions = [], viewPackets = [], viewMode = 'text', viewListMode = 'session', selIdx = 0, sortKey = 'start', sortAsc = true, currentCap = '', lastMatched = 0;
 	function capEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 	function isLocal(ip) {
 		return /^192\.168\./.test(ip) || /^10\./.test(ip) || /^172\.(1[6-9]|2[0-9]|3[01])\./.test(ip) ||
@@ -308,11 +308,18 @@ $Id$
 			'\n数据包: ' + s.count + ' 个 / ' + s.bytes + ' 字节\n捕获: ' + s.start + '\n结束: ' + s.end + '\n\n';
 		document.getElementById('tcpdump_detail').textContent = head + content;
 	}
+	function updateCountMsg() {
+		var fm = document.getElementById('filter_msg');
+		if (!fm) return;
+		if (viewListMode === 'packet') fm.textContent = '搜索到 ' + lastMatched + ' 个数据包';
+		else fm.textContent = '搜索到 ' + lastMatched + ' 个数据包，' + viewSessions.length + ' 个会话';
+	}
 	function setListMode(m) {
 		viewListMode = m;
 		var sel = document.getElementById('cap_view');
 		if (sel) sel.value = m;
 		selIdx = 0;
+		updateCountMsg();
 		renderPackets();
 	}
 	function selectRawPacket(i) {
@@ -422,8 +429,8 @@ $Id$
 				var r = JSON.parse(x.responseText);
 				viewPackets = r.packets || [];
 				buildSessions();
-				var fm = document.getElementById('filter_msg');
-				if (fm) fm.textContent = '搜索到 ' + (r.matched || 0) + ' 个包，' + viewSessions.length + ' 个会话';
+				lastMatched = r.matched || 0;
+				updateCountMsg();
 				if (viewSessions.length) renderPackets();
 				else box.textContent = r.text || r.error || '';
 			} catch(e) { box.textContent = '解析失败'; }
@@ -468,11 +475,11 @@ $Id$
 			<input id="cap_search" placeholder="文本内容" style="width:120px;" />
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
 			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
-			<span style="font-size:12px;color:#555;">处理条目数</span>
+			<span style="font-size:12px;color:#555;">处理数据包数</span>
 			<select id="cap_limit" style="width:95px;">
-				<option value="300">300 条</option>
-				<option value="500">500 条</option>
-				<option value="1000">1000 条</option>
+				<option value="300">300 个包</option>
+				<option value="500">500 个包</option>
+				<option value="1000">1000 个包</option>
 			</select>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
