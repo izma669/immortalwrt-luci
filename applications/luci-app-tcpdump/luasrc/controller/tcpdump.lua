@@ -60,6 +60,10 @@ function index()
 				 call("capture_stats"), nil)
 	page.leaf = true
 
+	page = entry({"admin", "network", "tcpdump", "capture_filter_view"},
+				 call("capture_filter_view"), nil)
+	page.leaf = true
+
 end
 
 function param_check(ifname, stop_value, stop_unit, filter)
@@ -454,6 +458,29 @@ function capture_decode()
 		if hp[i] then p.hex = hp[i].hex end
 	end
 	res.matched = #(res.packets or {})
+	res.ok = true
+	luci.http.prepare_content("application/json")
+	luci.http.write_json(res)
+end
+
+function capture_filter_view()
+	local name = luci.http.formvalue("name") or ""
+	local res = { ok = false }
+	if name == "" or name:find("/", 1, true) or name:find("\\", 1, true) or name:find("..", 1, true) then
+		res.error = "invalid capture name"
+		luci.http.prepare_content("application/json")
+		luci.http.write_json(res)
+		return
+	end
+	local f = io.open(tcpdump_filter_folder .. name .. ".filter", "r")
+	if not f then
+		res.error = "filter file not found"
+		luci.http.prepare_content("application/json")
+		luci.http.write_json(res)
+		return
+	end
+	res.text = f:read("*a") or ""
+	f:close()
 	res.ok = true
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)
