@@ -111,7 +111,7 @@ function capture_start(ifname, stop_value, stop_unit, filter)
 	local cmd = {}
 	if active then
 		cmd["ok"] = false
-		cmd["msg"] = {"Previous capture is still ongoing!"}
+		cmd["msg"] = {"上一次抓包仍在进行"}
 	else
 		local check, msg = param_check(ifname, stop_value, stop_unit, filter)
 		if not check then
@@ -129,7 +129,7 @@ function capture_start(ifname, stop_value, stop_unit, filter)
 			tcpdump_start(ifname, stop_value, stop_unit, filter_file, pcap_file)
 			res["filter"] = filter
 			cmd["ok"] = true
-			cmd["msg"] = {"Capture in progress.."}
+			cmd["msg"] = {"正在抓包…"}
 		end
 	end
 	res["cmd"] = cmd
@@ -179,7 +179,7 @@ function capture_stop()
 		cmd["msg"] = {"Capture has been terminated"}
 	else
 		cmd["ok"] = false
-		cmd["msg"] = {"There was not active capture!"}
+		cmd["msg"] = {"当前没有正在进行的抓包"}
 	end
 	capture_cleanup()
 	res["cmd"] = cmd
@@ -232,13 +232,13 @@ function capture()
 	res["active"] = active
 	res["log"] = capture_log()
 	if active then
-		res["msg"] = "Capture in progress.."
+		res["msg"] = "正在抓包…"
 		res["cap_name"] = capture_name()
 	elseif fs.access(pid_file) then
 		capture_cleanup()
-		res["msg"] = "Process seems to be dead, removing pid file!"
+		res["msg"] = "抓包进程已结束，正在清理"
 	else
-		res["msg"] = "No capture in progress"
+		res["msg"] = "当前没有抓包任务"
 	end
 	return res, active, pid
 end
