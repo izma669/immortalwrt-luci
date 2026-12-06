@@ -402,7 +402,7 @@ $Id$
 		var box = document.getElementById('tcpdump_view_text');
 		if (!viewPackets.length) { box.textContent = '没有可显示的数据'; return; }
 		var h = '<style>#tcpdump_view_text table th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1px 0 #ddd;}' +
-			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}' +
+			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}#tcpdump_view_text table th{white-space:nowrap;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}</style>' +
 			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
 			'<colgroup><col style="width:40px"><col style="width:200px"><col style="width:55px"><col><col style="width:55px"><col><col style="width:55px"><col style="width:70px"><col style="width:170px"></colgroup>' +
@@ -435,7 +435,7 @@ $Id$
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}' +
 			'.dmbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}</style>' +
 			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
-			'<colgroup><col style="width:40px"><col style="width:50px"><col style="width:' + lw + 'px"><col style="width:50px"><col style="width:' + rw + 'px"><col style="width:50px"><col style="width:55px"><col style="width:75px"><col style="width:160px"><col style="width:160px"></colgroup>' +
+			'<colgroup><col style="width:40px"><col style="width:50px"><col style="width:' + lw + 'px"><col style="width:64px"><col style="width:' + rw + 'px"><col style="width:64px"><col style="width:55px"><col style="width:75px"><col style="width:160px"><col style="width:160px"></colgroup>' +
 			'<thead><tr><th>#</th>' + th('协议','proto') + th('本地地址','local') + th('本地端口','lport') +
 			th('远程地址','remote') + th('远程端口','rport') + th('包数','count') + th('字节','bytes') +
 			th('捕获时间','start') + th('结束时间','end') + '</tr></thead><tbody>';
