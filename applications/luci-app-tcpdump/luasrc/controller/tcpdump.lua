@@ -48,6 +48,10 @@ function index()
 				 call("capture_get"), nil)
 	page.leaf = true
 
+	page = entry({"admin", "network", "tcpdump", "capture_decode"},
+				 call("capture_decode"), nil)
+	page.leaf = true
+
 	page = entry({"admin", "network", "tcpdump", "capture_remove"},
 				 call("capture_remove"), nil)
 	page.leaf = true
@@ -335,6 +339,33 @@ function capture_get(file_type, cap_name)
 	else
 		-- TODO
 	end
+end
+
+function capture_decode()
+	local name = luci.http.formvalue("name") or ""
+	local mode = luci.http.formvalue("mode") or "ascii"
+	local res = { ok = false, text = "" }
+	if not name:match("^[%w%._%-]+$") then
+		res.text = "invalid capture name"
+		luci.http.prepare_content("application/json")
+		luci.http.write_json(res)
+		return
+	end
+	local path = tcpdump_cap_folder .. name .. ".pcap"
+	local f = io.open(path, "rb")
+	if not f then
+		res.text = "capture file not found"
+		luci.http.prepare_content("application/json")
+		luci.http.write_json(res)
+		return
+	end
+	f:close()
+	local opt = (mode == "hex") and "-X" or "-A"
+	local cmd = string.format("tcpdump -nn -tttt -r '%s' %s 2>/dev/null | head -n 500", path, opt)
+	res.text = luci.sys.exec(cmd) or ""
+	res.ok = true
+	luci.http.prepare_content("application/json")
+	luci.http.write_json(res)
 end
 
 function capture_remove(cap_name)

@@ -173,6 +173,7 @@ $Id$
 			row.insertCell().innerHTML = human_size(entries[i].size);
 			var cell = row.insertCell();
 			cell.innerHTML += '<input type="button" onclick="capture_get(\'pcap\', \'' + entries[i].name + '\')" class="cbi-button cbi-button-download" value ="<%:pcap file%>" />';
+			cell.innerHTML += '<input type="button" onclick="capture_view(\'' + entries[i].name + '\')" class="cbi-button" value ="查看内容" />';
 			cell.innerHTML += '<input type="button" onclick="capture_get(\'filter\', \'' + entries[i].name + '\')" class="cbi-button cbi-button-download" value ="<%:filter file%>" />';
 			cell.lastChild.disabled = !entries[i].filter;
 			cell.innerHTML += '<input type="button" onclick="capture_remove(\'' + entries[i].name + '\')" class="cbi-button cbi-button-reset" value ="<%:Remove%>" />';
@@ -225,6 +226,23 @@ $Id$
 			date.getHours() + ":" + date.getMinutes() + ":" + date.getSeconds()
 	}
 
+	function capture_view(cap_name) {
+		var modal = document.getElementById('tcpdump_view_modal');
+		var text = document.getElementById('tcpdump_view_text');
+		if (!modal || !text) return;
+		modal.style.display = 'block';
+		text.textContent = '加载中...';
+		XHR.get('<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_decode?name=' +
+			encodeURIComponent(cap_name), null, function(xhr) {
+			try {
+				var r = JSON.parse(xhr.responseText);
+				text.textContent = r.text || '';
+			} catch(e) {
+				text.textContent = '解析失败';
+			}
+		});
+	}
+
 	function capture_get(type, cap_name) {
 		var iframe;
 		iframe = document.getElementById("hiddenDownloader");
@@ -243,4 +261,13 @@ $Id$
 
 	document.onload = update_poll();
 //]]></script>
+<div id="tcpdump_view_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9999;">
+	<div style="background:#fff;margin:40px auto;max-width:1100px;max-height:80vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
+		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
+			<b>抓包内容</b>
+			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
+		</div>
+		<pre id="tcpdump_view_text" style="margin:0;padding:10px;overflow:auto;font-size:12px;line-height:1.4;flex:1;">加载中...</pre>
+	</div>
+</div>
 <%+footer%>
