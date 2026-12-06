@@ -566,6 +566,27 @@ $Id$
 		x.send('name=' + encodeURIComponent(cap_name));
 	}
 
+	function initFilterPanel() {
+		var panel = document.getElementById('tcpdump_filter_panel');
+		if (!panel) return;
+		var ids = ['cap_filter2','cap_ip_dir','cap_ip','cap_port_dir','cap_port','cap_search','cap_maxpkts'];
+		for (var i = 0; i < ids.length; i++) {
+			var el = document.getElementById(ids[i]);
+			if (!el) continue;
+			var host = el.closest ? (el.closest('.fg') || el) : el;
+			panel.appendChild(host);
+		}
+	}
+	function toggleFilterPanel() {
+		var panel = document.getElementById('tcpdump_filter_panel');
+		var btn = document.getElementById('btn_filter_toggle');
+		if (!panel) return;
+		var show = (panel.style.display !== 'flex');
+		panel.style.display = show ? 'flex' : 'none';
+		if (btn) btn.className = 'cbi-button' + (show ? ' cbi-button-apply' : '');
+	}
+	document.addEventListener('DOMContentLoaded', initFilterPanel);
+
 	function capture_view(cap_name) {
 		var modal = document.getElementById('tcpdump_view_modal');
 		var box = document.getElementById('tcpdump_view_text');
@@ -653,12 +674,13 @@ $Id$
 		<pre id="tcpdump_stats_text" style="margin:0;padding:14px;font-size:13px;line-height:1.7;background:#fff;color:#111;white-space:pre-wrap;">加载中...</pre>
 	</div>
 </div>
+<style>#tcpdump_filter_panel{display:none;position:absolute;top:54px;left:0;right:0;background:#fff;border-bottom:1px solid #ddd;padding:10px 12px;z-index:20;box-shadow:0 6px 12px rgba(0,0,0,.15);flex-wrap:wrap;align-items:center;gap:8px;}#tcpdump_filter_panel .fg{display:inline-flex;}</style>
 <div id="tcpdump_view_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9999;">
 	<style>.fg{display:inline-flex;align-items:center;}
 .bpf-help{position:relative;cursor:help;font-size:12px;color:#555;}
 .bpf-help .bpf-tip{display:none;position:absolute;top:20px;left:0;background:#333;color:#fff;padding:8px 10px;border-radius:4px;white-space:nowrap;z-index:10000;font-size:12px;line-height:1.7;box-shadow:0 2px 8px rgba(0,0,0,.25);}
 .bpf-help:hover .bpf-tip{display:block;}.fg select{border-radius:4px 0 0 4px;}.fg input{border-radius:0 4px 4px 0;border-left:0;}</style>
-	<div style="background:#fff;margin:40px auto;width:98vw;max-width:none;height:92vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
+	<div style="position:relative;background:#fff;margin:40px auto;width:98vw;max-width:none;height:92vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
 		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
 			<b>抓包内容</b>
 			<span style="font-size:12px;color:#555;">视图</span>
@@ -680,8 +702,10 @@ $Id$
 				<option value="1000">1000 个包</option>
 			</select>
 			<button type="button" class="cbi-button" onclick="reloadDecode()">处理</button>
+			<button type="button" class="cbi-button" id="btn_filter_toggle" onclick="toggleFilterPanel()">过滤</button>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
+		<div id="tcpdump_filter_panel"></div>
 		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>
 		<div style="border-top:1px solid #ddd;height:35%;min-height:180px;display:flex;flex-direction:column;background:#fff;">
 			<div style="padding:4px 10px;font-size:12px;color:#666;display:flex;align-items:center;gap:10px;">详情
