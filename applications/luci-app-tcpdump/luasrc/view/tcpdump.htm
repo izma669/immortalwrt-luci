@@ -700,11 +700,11 @@ $Id$
 			<span style="font-size:12px;color:#555;">视图</span>
 			<select id="cap_view" onchange="setListMode(this.value)" style="width:80px;"><option value="session">会话</option><option value="packet">数据包</option></select>
 			<span class="bpf-help">语法<span class="bpf-tip">udp port 1900 — 只看 UDP 1900 端口<br>tcp and host 192.168.0.187 — 只看该 IP 的 TCP<br>src net 192.168.0.0/24 — 源地址属于该网段<br>icmp — 只看 ICMP（ping）<br>not arp — 排除 ARP<br>udp and port 53 — UDP 53 端口（DNS）</span></span>
-			<input id="view_filter" placeholder="BPF" style="width:160px;" />
-			<span class="fg"><select id="view_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_ip" placeholder="IP 地址" style="width:110px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="view_ip_ex" /> 排除</label></span>
-			<span class="fg"><select id="view_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_port" placeholder="端口" style="width:70px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="view_port_ex" /> 排除</label></span>
-			<select id="view_pkt_cmp" style="width:88px;font-size:12px;"><option value="gt">显示大于</option><option value="lt">显示小于</option></select><input id="view_maxpkts" placeholder="多少个包的会话" style="width:112px;font-size:12px;" />
-			<input id="view_search" placeholder="文本内容" style="width:120px;" />
+			<input id="view_filter" placeholder="BPF" style="width:90px;" />
+			<span class="fg"><select id="view_ip_dir" style="width:48px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_ip" placeholder="IP" style="width:88px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="view_ip_ex" /> 排除</label></span>
+			<span class="fg"><select id="view_port_dir" style="width:48px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_port" placeholder="端口" style="width:42px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="view_port_ex" /> 排除</label></span>
+			<select id="view_pkt_cmp" style="width:70px;font-size:11px;"><option value="gt">显示大于</option><option value="lt">显示小于</option></select><input id="view_maxpkts" placeholder="包数" title="多少个包的会话" style="width:62px;font-size:11px;" />
+			<input id="view_search" placeholder="文本" style="width:78px;" />
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
 			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
 			<span style="font-size:12px;color:#555;">读取位置</span>
