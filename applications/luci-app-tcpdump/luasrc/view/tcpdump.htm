@@ -690,7 +690,7 @@ $Id$
 </div>
 <style>#tcpdump_filter_panel{display:none;position:absolute;top:54px;left:0;right:0;background:#fff;border-bottom:1px solid #ddd;padding:10px 12px;z-index:20;box-shadow:0 6px 12px rgba(0,0,0,.15);flex-wrap:wrap;align-items:center;gap:4px;}#tcpdump_filter_panel.open{display:flex;}#tcpdump_filter_panel>*{flex:0 0 auto;}#tcpdump_filter_panel .fg{display:inline-flex;}</style>
 <div id="tcpdump_view_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9999;">
-	<style>.fg{display:inline-flex;align-items:center;}
+	<style>.fg{display:inline-flex;align-items:center;white-space:nowrap;}
 .bpf-help{position:relative;cursor:help;font-size:12px;color:#555;}
 .bpf-help .bpf-tip{display:none;position:absolute;top:20px;left:0;background:#333;color:#fff;padding:8px 10px;border-radius:4px;white-space:nowrap;z-index:10000;font-size:12px;line-height:1.7;box-shadow:0 2px 8px rgba(0,0,0,.25);}
 .bpf-help:hover .bpf-tip{display:block;}.fg select{border-radius:4px 0 0 4px;}.fg input{border-radius:0 4px 4px 0;border-left:0;}</style>
@@ -705,7 +705,6 @@ $Id$
 			<span class="fg"><select id="view_port_dir" style="width:48px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_port" placeholder="端口" style="width:49px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="view_port_ex" /> 排除</label></span>
 			<select id="view_pkt_cmp" style="width:70px;font-size:11px;"><option value="gt">显示大于</option><option value="lt">显示小于</option></select><input id="view_maxpkts" placeholder="包数的会话" title="多少个包的会话" style="width:69px;font-size:11px;" />
 			<input id="view_search" placeholder="文本" style="width:78px;" />
-			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
 			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
 			<span style="font-size:12px;color:#555;">读取位置</span>
 			<select id="cap_tail" onchange="reloadDecode()" style="width:80px;"><option value="">开头</option><option value="1">末尾</option></select>
