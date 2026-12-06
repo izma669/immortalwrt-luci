@@ -76,6 +76,10 @@ function index()
 				 call("capture_filter_view"), nil)
 	page.leaf = true
 
+	page = entry({"admin", "network", "tcpdump", "capture_browse"},
+				 call("capture_browse"), nil)
+	page.leaf = true
+
 end
 
 function param_check(ifname, stop_value, stop_unit, filter)
@@ -487,6 +491,25 @@ function capture_decode()
 	res.ok = true
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)
+end
+
+function capture_browse()
+	local path = luci.http.formvalue("path") or "/mnt"
+	if not path:match("^/[%w%._/%-]*$") or path:find("..", 1, true) then path = "/mnt" end
+	path = path:gsub("/+$", "")
+	if path == "" then path = "/" end
+	local fs = require "nixio.fs"
+	local dirs = {}
+	for p in fs.glob(path .. "/*") do
+		local st = fs.stat(p)
+		if st and st.type == "dir" then
+			dirs[#dirs + 1] = { name = p:match("([^/]+)$") or p, path = p }
+		end
+	end
+	table.sort(dirs, function(a, b) return a.name < b.name end)
+	local parent = path:match("^(.*)/[^/]+$") or "/"
+	luci.http.prepare_content("application/json")
+	luci.http.write_json({ ok = true, path = path, parent = parent, dirs = dirs })
 end
 
 function capture_filter_view()
