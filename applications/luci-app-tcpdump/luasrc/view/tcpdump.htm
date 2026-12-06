@@ -490,6 +490,8 @@ $Id$
 				var r = JSON.parse(x.responseText);
 				viewPackets = r.packets || [];
 				buildSessions();
+				var mx = parseInt((document.getElementById('cap_maxpkts') || {}).value, 10);
+				if (mx > 0) viewSessions = viewSessions.filter(function(s) { return s.count <= mx; });
 				lastMatched = r.matched || 0;
 				updateCountMsg();
 				if (viewSessions.length) renderPackets();
@@ -551,6 +553,7 @@ $Id$
 			<input id="cap_filter2" placeholder="BPF" style="width:160px;" />
 			<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /></span>
 			<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /></span>
+			<input id="cap_maxpkts" placeholder="会话最大包数" style="width:105px;" />
 			<input id="cap_search" placeholder="文本内容" style="width:120px;" />
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
 			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
