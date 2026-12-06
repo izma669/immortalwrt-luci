@@ -555,11 +555,12 @@ $Id$
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
 			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
 			<span style="font-size:12px;color:#555;">处理数据包数</span>
-			<select id="cap_limit" style="width:95px;">
+			<select id="cap_limit" style="width:95px;" onchange="reloadDecode()">
 				<option value="300">300 个包</option>
 				<option value="500">500 个包</option>
 				<option value="1000">1000 个包</option>
 			</select>
+			<button type="button" class="cbi-button" onclick="reloadDecode()">处理</button>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
 		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>
