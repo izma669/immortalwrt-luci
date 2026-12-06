@@ -228,10 +228,10 @@ $Id$
 
 	function capture_view(cap_name) {
 		var modal = document.getElementById('tcpdump_view_modal');
-		var text = document.getElementById('tcpdump_view_text');
-		if (!modal || !text) return;
+		var box = document.getElementById('tcpdump_view_text');
+		if (!modal || !box) return;
 		modal.style.display = 'block';
-		text.textContent = '加载中...';
+		box.innerHTML = '加载中...';
 		var x = new XMLHttpRequest();
 		x.open('POST', '<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_decode', true);
 		x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -239,9 +239,22 @@ $Id$
 			if (x.readyState !== 4) return;
 			try {
 				var r = JSON.parse(x.responseText);
-				text.textContent = r.text || r.error || '';
+				var pk = r.packets || [];
+				if (!pk.length) { box.textContent = r.text || r.error || ''; return; }
+				function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+				var h = '<table class="cbi-section-table" style="width:100%;"><tr><th>时间</th><th>源IP</th><th>端口</th><th>目的IP</th><th>端口</th><th>协议</th><th>信息</th><th>内容</th></tr>';
+				for (var i = 0; i < pk.length; i++) {
+					var p = pk[i];
+					var pl = p.payload || '';
+					if (pl.length > 600) pl = pl.substring(0, 600) + '...';
+					h += '<tr><td style="white-space:nowrap;">' + esc(p.time) + '</td><td>' + esc(p.src) + '</td><td>' + esc(p.sport) +
+						'</td><td>' + esc(p.dst) + '</td><td>' + esc(p.dport) + '</td><td>' + esc(p.proto) +
+						'</td><td>' + esc(p.info) + '</td><td><pre style="margin:0;white-space:pre-wrap;word-break:break-all;">' + esc(pl) + '</pre></td></tr>';
+				}
+				h += '</table>';
+				box.innerHTML = h;
 			} catch(e) {
-				text.textContent = '解析失败';
+				box.textContent = '解析失败';
 			}
 		};
 		x.send('name=' + encodeURIComponent(cap_name) + '&mode=ascii');
@@ -271,7 +284,7 @@ $Id$
 			<b>抓包内容</b>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
-		<pre id="tcpdump_view_text" style="margin:0;padding:10px;overflow:auto;font-size:12px;line-height:1.4;flex:1;">加载中...</pre>
+		<div id="tcpdump_view_text" style="margin:0;padding:10px;overflow:auto;font-size:12px;line-height:1.4;flex:1;">加载中...</div>
 	</div>
 </div>
 <%+footer%>

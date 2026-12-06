@@ -361,9 +361,37 @@ function capture_decode()
 	end
 	f:close()
 	local opt = (mode == "hex") and "-X" or "-A"
-	local cmd = string.format("tcpdump -nn -tttt -r '%s' %s 2>/dev/null | head -n 500", path, opt)
-	res.text = luci.sys.exec(cmd) or ""
-	luci.http.header("Cache-Control", "no-store")
+	local cmd = string.format("tcpdump -nn -tttt -r '%s' %s -c 200 2>/dev/null", path, opt)
+	local raw = luci.sys.exec(cmd) or ""
+	res.text = raw
+	res.packets = {}
+	local cur = nil
+	local function flush()
+		if cur then
+			cur.payload = table.concat(cur.pl, "\n")
+			cur.pl = nil
+			res.packets[#res.packets + 1] = cur
+			cur = nil
+		end
+	end
+	local function ep(tok)
+		tok = tok:gsub("^%[", ""):gsub("%]$", "")
+		local h, p = tok:match("^(.*)%.(%d+)$")
+		return h or tok, p or ""
+	end
+	for line in raw:gmatch("[^\n]+") do
+		local ts, src, dst, info = line:match("^(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+) IP6? (%S+) > (%S+): (.*)$")
+		if ts then
+			flush()
+			local sh, sp = ep(src)
+			local dh, dp = ep(dst)
+			cur = { time = ts, src = sh, sport = sp, dst = dh, dport = dp,
+				proto = (info:match("^(%u+)") or ""), info = info, pl = {} }
+		elseif cur then
+			cur.pl[#cur.pl + 1] = line
+		end
+	end
+	flush()
 	res.ok = true
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)
