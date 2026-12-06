@@ -57,10 +57,12 @@ $Id$
 					</select>
 				</td>
 				<td>
-					<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-					<input style="width:120px;" type="text" placeholder="BPF 表达式" id="cap_filter" />
-					<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /></span>
-					<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /></span>
+					<div style="display:flex;gap:6px;align-items:flex-start;">
+					<input style="width:120px;margin-top:1px;" type="text" placeholder="BPF 表达式" id="cap_filter" />
+					<div style="display:flex;flex-direction:column;gap:6px;">
+						<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /></span>
+						<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /></span>
+					</div>
 				</div>
 				</td>
 				<td>
