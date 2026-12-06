@@ -50,16 +50,16 @@ $Id$
 					</select>
 				</td>
 				<td colspan='2'>
-					<input id="cap_stop_value" type="text" value="0" />
+					<input id="cap_stop_value" type="text" value="0" style="width:55px;" />
 					<select title="<%:timeout, bytes, seconds%>" id="cap_stop_unit" style="width:auto">
 						<option value="T">秒</option>
 						<option value="P">个包</option>
 					</select>
 				</td>
 				<td>
-					<div style="display:flex;gap:6px;align-items:flex-start;">
+					<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
 					<input style="width:120px;margin-top:1px;" type="text" placeholder="BPF 表达式" id="cap_filter" />
-					<div style="display:flex;flex-direction:column;gap:6px;">
+					<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
 						<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="cap_ip_ex" /> 排除</label></span>
 						<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="cap_port_ex" /> 排除</label></span>
 					</div>
