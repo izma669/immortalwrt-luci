@@ -609,9 +609,11 @@ $Id$
 		box.innerHTML = '加载中...';
 		var bpf = (document.getElementById('view_filter') || {}).value || '';
 		var ip = (document.getElementById('view_ip') || {}).value || '';
-		var ipDir = (document.getElementById('cap_ip_dir') || {}).value || '';
+		var ipDir = (document.getElementById('view_ip_dir') || {}).value || '';
+		var ipEx = (document.getElementById('view_ip_ex') || {}).checked ? '1' : '';
 		var port = (document.getElementById('view_port') || {}).value || '';
-		var portDir = (document.getElementById('cap_port_dir') || {}).value || '';
+		var portDir = (document.getElementById('view_port_dir') || {}).value || '';
+		var portEx = (document.getElementById('view_port_ex') || {}).checked ? '1' : '';
 		var search = (document.getElementById('view_search') || {}).value || '';
 		var limit = (document.getElementById('cap_limit') || {}).value || '500';
 		var tailMode = (document.getElementById('cap_tail') || {}).value || '';
