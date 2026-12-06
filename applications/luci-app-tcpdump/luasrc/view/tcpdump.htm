@@ -232,15 +232,19 @@ $Id$
 		if (!modal || !text) return;
 		modal.style.display = 'block';
 		text.textContent = '加载中...';
-		XHR.get('<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_decode?name=' +
-			encodeURIComponent(cap_name) + '&_=' + Date.now(), null, function(xhr) {
+		var x = new XMLHttpRequest();
+		x.open('POST', '<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_decode', true);
+		x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+		x.onreadystatechange = function() {
+			if (x.readyState !== 4) return;
 			try {
-				var r = JSON.parse(xhr.responseText);
-				text.textContent = r.text || '';
+				var r = JSON.parse(x.responseText);
+				text.textContent = r.text || r.error || '';
 			} catch(e) {
 				text.textContent = '解析失败';
 			}
-		});
+		};
+		x.send('name=' + encodeURIComponent(cap_name) + '&mode=ascii');
 	}
 
 	function capture_get(type, cap_name) {
