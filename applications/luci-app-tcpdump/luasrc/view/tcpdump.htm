@@ -382,9 +382,9 @@ $Id$
 			try {
 				var r = JSON.parse(x.responseText);
 				viewPackets = r.packets || [];
-				var fm = document.getElementById('filter_msg');
-				if (fm) fm.textContent = '搜索到 ' + (r.matched || 0) + ' 条';
 				buildSessions();
+				var fm = document.getElementById('filter_msg');
+				if (fm) fm.textContent = '搜索到 ' + (r.matched || 0) + ' 个包，' + viewSessions.length + ' 个会话';
 				if (viewSessions.length) renderPackets();
 				else box.textContent = r.text || r.error || '';
 			} catch(e) { box.textContent = '解析失败'; }
