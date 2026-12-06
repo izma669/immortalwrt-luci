@@ -575,7 +575,8 @@ $Id$
 			if (!el) continue;
 			var host = el;
 			if (el.parentNode && el.parentNode.className && String(el.parentNode.className).indexOf('fg') >= 0) host = el.parentNode;
-			panel.appendChild(host);
+			var ab = document.getElementById('btn_apply_filters');
+			if (ab) panel.insertBefore(host, ab); else panel.appendChild(host);
 		}
 		var help = document.querySelector('.bpf-help');
 		var bpfEl = document.getElementById('view_filter');
@@ -589,6 +590,13 @@ $Id$
 		panel.className = open ? 'open' : '';
 		if (btn) btn.className = 'cbi-button' + (open ? ' cbi-button-apply' : '');
 		return false;
+	}
+	function applyFilters() {
+		var panel = document.getElementById('tcpdump_filter_panel');
+		var btn = document.getElementById('btn_filter_toggle');
+		if (panel) panel.className = '';
+		if (btn) btn.className = 'cbi-button';
+		reloadDecode();
 	}
 	window.addEventListener('load', initFilterPanel);
 
@@ -710,7 +718,7 @@ $Id$
 			<button type="button" class="cbi-button" id="btn_filter_toggle" onclick="return toggleFilterPanel()">过滤</button>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
-		<div id="tcpdump_filter_panel"></div>
+		<div id="tcpdump_filter_panel"><button type="button" class="cbi-button cbi-button-apply" id="btn_apply_filters" onclick="applyFilters()">套用规则</button></div>
 		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>
 		<div style="border-top:1px solid #ddd;height:35%;min-height:180px;display:flex;flex-direction:column;background:#fff;">
 			<div style="padding:4px 10px;font-size:12px;color:#666;display:flex;align-items:center;gap:10px;">详情
