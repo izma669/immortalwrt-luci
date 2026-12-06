@@ -278,7 +278,7 @@ $Id$
 		if (i < 0 || i >= viewSessions.length) return;
 		selIdx = i;
 		var rows = document.querySelectorAll('#tcpdump_view_text tr[data-i]');
-		for (var r = 0; r < rows.length; r++) rows[r].style.background = (r === i) ? '#b6d4fe' : '';
+		for (var r = 0; r < rows.length; r++) rows[r].className = (r === i) ? 'sel' : '';
 		var s = viewSessions[i];
 		var content = (viewMode === 'hex') ? s.hexs.join('\n---\n') : s.payloads.join('\n---\n');
 		if (content.length > 12000) content = content.substring(0, 12000) + '\n...';
@@ -298,7 +298,8 @@ $Id$
 		var lw = Math.max(120, Math.min(280, Math.round(maxL * 7.2)));
 		var rw = Math.max(120, Math.min(280, Math.round(maxR * 7.2)));
 		var h = '<style>#tcpdump_view_text table th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1px 0 #ddd;}' +
-			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}</style>' +
+			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}' +
+			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}</style>' +
 			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
 			'<colgroup><col style="width:40px"><col style="width:50px"><col style="width:' + lw + 'px"><col style="width:50px"><col style="width:' + rw + 'px"><col style="width:50px"><col style="width:55px"><col style="width:75px"><col style="width:160px"><col style="width:160px"></colgroup>' +
 			'<thead><tr><th>#</th>' + th('协议','proto') + th('本地地址','local') + th('本地端口','lport') +

@@ -409,8 +409,10 @@ function capture_decode()
 			flush()
 			local sh, sp = ep(src)
 			local dh, dp = ep(dst)
+			local proto = info:match("^(%u+)") or ""
+			if info:match("^Flags") then proto = "TCP" end
 			cur = { time = ts, src = sh, sport = sp, dst = dh, dport = dp,
-				proto = (info:match("^(%u+)") or ""), info = info, len = tonumber(info:match("length (%d+)")) or 0, pl = {} }
+				proto = proto, info = info, len = tonumber(info:match("length (%d+)")) or 0, pl = {} }
 		elseif cur then
 			cur.pl[#cur.pl + 1] = line
 		end
