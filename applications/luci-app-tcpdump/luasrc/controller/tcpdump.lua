@@ -345,7 +345,7 @@ function capture_decode()
 	local name = luci.http.formvalue("name") or ""
 	local mode = luci.http.formvalue("mode") or "ascii"
 	local res = { ok = false, text = "" }
-	if not name:match("^[%w%._%-]+$") then
+	if name == "" or name:find("/", 1, true) or name:find("\\", 1, true) or name:find("..", 1, true) then
 		res.text = "invalid capture name"
 		luci.http.prepare_content("application/json")
 		luci.http.write_json(res)
