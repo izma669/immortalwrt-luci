@@ -343,6 +343,9 @@ $Id$
 		box.innerHTML = '加载中...';
 		var bpf = (document.getElementById('cap_filter2') || {}).value || '';
 		var ip = (document.getElementById('cap_ip') || {}).value || '';
+		var ipDir = (document.getElementById('cap_ip_dir') || {}).value || '';
+		var port = (document.getElementById('cap_port') || {}).value || '';
+		var portDir = (document.getElementById('cap_port_dir') || {}).value || '';
 		var search = (document.getElementById('cap_search') || {}).value || '';
 		var limit = (document.getElementById('cap_limit') || {}).value || '500';
 		var x = new XMLHttpRequest();
@@ -353,13 +356,16 @@ $Id$
 			try {
 				var r = JSON.parse(x.responseText);
 				viewPackets = r.packets || [];
+				var fm = document.getElementById('filter_msg');
+				if (fm) fm.textContent = (r.matched || 0) + ' 条';
 				buildSessions();
 				if (viewSessions.length) renderPackets();
 				else box.textContent = r.text || r.error || '';
 			} catch(e) { box.textContent = '解析失败'; }
 		};
 		x.send('name=' + encodeURIComponent(cap_name) + '&mode=ascii&filter=' + encodeURIComponent(bpf) +
-			'&ip=' + encodeURIComponent(ip) + '&search=' + encodeURIComponent(search) + '&limit=' + encodeURIComponent(limit));
+			'&ip=' + encodeURIComponent(ip) + '&ip_dir=' + encodeURIComponent(ipDir) + '&port=' + encodeURIComponent(port) +
+			'&port_dir=' + encodeURIComponent(portDir) + '&search=' + encodeURIComponent(search) + '&limit=' + encodeURIComponent(limit));
 	}
 
 	function capture_get(type, cap_name) {
@@ -385,15 +391,18 @@ $Id$
 		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
 			<b>抓包内容</b>
 			<input id="cap_filter2" placeholder="BPF" style="width:160px;" />
-			<input id="cap_ip" placeholder="IP 地址" style="width:120px;" />
-			<input id="cap_search" placeholder="文本内容" style="width:140px;" />
-			<select id="cap_limit" style="width:80px;">
-				<option value="500">500</option>
-				<option value="1000">1000</option>
-				<option value="2000">2000</option>
-				<option value="5000">5000</option>
+			<input id="cap_ip" placeholder="IP 地址" style="width:110px;" />
+			<select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select>
+			<input id="cap_port" placeholder="端口" style="width:70px;" />
+			<select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select>
+			<input id="cap_search" placeholder="文本内容" style="width:120px;" />
+			<select id="cap_limit" title="处理数据条目" style="width:95px;">
+				<option value="300">300 条</option>
+				<option value="500">500 条</option>
+				<option value="1000">1000 条</option>
 			</select>
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
+			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
 		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>

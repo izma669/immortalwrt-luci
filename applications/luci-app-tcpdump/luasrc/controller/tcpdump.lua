@@ -347,9 +347,12 @@ function capture_decode()
 	local filter = luci.http.formvalue("filter") or ""
 	local ip = luci.http.formvalue("ip") or ""
 	local search = luci.http.formvalue("search") or ""
+	local ip_dir = luci.http.formvalue("ip_dir") or ""
+	local port = luci.http.formvalue("port") or ""
+	local port_dir = luci.http.formvalue("port_dir") or ""
 	local limit = tonumber(luci.http.formvalue("limit")) or 500
 	if limit < 50 then limit = 50 end
-	if limit > 5000 then limit = 5000 end
+	if limit > 1000 then limit = 1000 end
 	local res = { ok = false, text = "" }
 	if name == "" or name:find("/", 1, true) or name:find("\\", 1, true) or name:find("..", 1, true) then
 		res.text = "invalid capture name"
@@ -368,9 +371,17 @@ function capture_decode()
 	f:close()
 	if not filter:match("^[%w%s%.:%/%-%*]*$") then filter = "" end
 	if not ip:match("^[%w%.:]*$") then ip = "" end
+	if ip_dir ~= "src" and ip_dir ~= "dst" then ip_dir = "" end
+	if not port:match("^%d+$") then port = "" end
+	if port_dir ~= "src" and port_dir ~= "dst" then port_dir = "" end
 	local bpf = filter
 	if ip ~= "" then
-		bpf = (bpf ~= "" and (bpf .. " and ") or "") .. "host " .. ip
+		local pfx = (ip_dir ~= "" and (ip_dir .. " ") or "")
+		bpf = (bpf ~= "" and (bpf .. " and ") or "") .. pfx .. "host " .. ip
+	end
+	if port ~= "" then
+		local pfx = (port_dir ~= "" and (port_dir .. " ") or "")
+		bpf = (bpf ~= "" and (bpf .. " and ") or "") .. pfx .. "port " .. port
 	end
 	if bpf ~= "" then bpf = " '" .. bpf .. "'" end
 	local opt = (mode == "hex") and "-X" or "-A"
@@ -432,6 +443,7 @@ function capture_decode()
 	for i, p in ipairs(res.packets) do
 		if hp[i] then p.hex = hp[i].hex end
 	end
+	res.matched = #(res.packets or {})
 	res.ok = true
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)
