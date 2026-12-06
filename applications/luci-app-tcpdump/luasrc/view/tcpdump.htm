@@ -481,6 +481,7 @@ $Id$
 		var portDir = (document.getElementById('cap_port_dir') || {}).value || '';
 		var search = (document.getElementById('cap_search') || {}).value || '';
 		var limit = (document.getElementById('cap_limit') || {}).value || '500';
+		var tailMode = (document.getElementById('cap_tail') || {}).value || '';
 		var x = new XMLHttpRequest();
 		x.open('POST', '<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_decode', true);
 		x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -500,7 +501,7 @@ $Id$
 		};
 		x.send('name=' + encodeURIComponent(cap_name) + '&mode=ascii&filter=' + encodeURIComponent(bpf) +
 			'&ip=' + encodeURIComponent(ip) + '&ip_dir=' + encodeURIComponent(ipDir) + '&port=' + encodeURIComponent(port) +
-			'&port_dir=' + encodeURIComponent(portDir) + '&search=' + encodeURIComponent(search) + '&limit=' + encodeURIComponent(limit));
+			'&port_dir=' + encodeURIComponent(portDir) + '&search=' + encodeURIComponent(search) + '&limit=' + encodeURIComponent(limit) + '&tail=' + encodeURIComponent(tailMode));
 	}
 
 	function capture_get(type, cap_name) {
@@ -557,6 +558,8 @@ $Id$
 			<input id="cap_search" placeholder="文本内容" style="width:120px;" />
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
 			<span id="filter_msg" style="font-size:12px;color:#666;"></span>
+			<span style="font-size:12px;color:#555;">读取位置</span>
+			<select id="cap_tail" onchange="reloadDecode()" style="width:80px;"><option value="">开头</option><option value="1">末尾</option></select>
 			<span style="font-size:12px;color:#555;">处理数据包数</span>
 			<select id="cap_limit" style="width:95px;" onchange="reloadDecode()">
 				<option value="300">300 个包</option>

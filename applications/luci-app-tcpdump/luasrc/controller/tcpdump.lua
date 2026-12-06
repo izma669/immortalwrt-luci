@@ -363,6 +363,7 @@ function capture_decode()
 	local port = luci.http.formvalue("port") or ""
 	local port_dir = luci.http.formvalue("port_dir") or ""
 	local limit = tonumber(luci.http.formvalue("limit")) or 500
+	local tail = luci.http.formvalue("tail") or ""
 	if limit < 50 then limit = 50 end
 	if limit > 1000 then limit = 1000 end
 	local res = { ok = false, text = "" }
@@ -397,7 +398,12 @@ function capture_decode()
 	end
 	if bpf ~= "" then bpf = " '" .. bpf .. "'" end
 	local opt = (mode == "hex") and "-X" or "-A"
-	local cmd = string.format("tcpdump -nn -tttt -r '%s'%s %s -c %d 2>/dev/null", path, bpf, opt, limit)
+	local cmd
+	if tail == "1" then
+		cmd = string.format("tcpdump -nn -tttt -r '%s'%s %s 2>/dev/null | tail -n 4000", path, bpf, opt)
+	else
+		cmd = string.format("tcpdump -nn -tttt -r '%s'%s %s -c %d 2>/dev/null", path, bpf, opt, limit)
+	end
 	local raw = luci.sys.exec(cmd) or ""
 	res.text = raw
 	res.packets = {}
