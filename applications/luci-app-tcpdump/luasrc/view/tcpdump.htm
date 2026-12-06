@@ -244,25 +244,32 @@ $Id$
 		var box = document.getElementById('tcpdump_view_text');
 		if (!box) return;
 		if (!viewPackets.length) { box.textContent = '没有可显示的包'; return; }
-		var h = '<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
-			'<colgroup><col style="width:45px"><col style="width:145px"><col style="width:180px"><col style="width:180px"><col style="width:60px"><col style="width:120px"><col></colgroup>' +
-			'<tr><th>#</th><th>时间</th><th>源</th><th>目的</th><th>协议</th><th>信息</th><th>预览</th></tr>';
+		var h = '<style>#tcpdump_view_text table th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1px 0 #ddd;}' +
+			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;}</style>' +
+			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
+			'<colgroup><col style="width:45px"><col style="width:185px"><col style="width:180px"><col style="width:180px"><col style="width:60px"><col style="width:130px"><col></colgroup>' +
+			'<thead><tr><th>#</th><th>时间</th><th>源</th><th>目的</th><th>协议</th><th>信息</th><th>预览</th></tr></thead><tbody>';
 		for (var i = 0; i < viewPackets.length; i++) {
 			var p = viewPackets[i];
 			var src = p.src + (p.sport ? (':' + p.sport) : '');
 			var dst = p.dst + (p.dport ? (':' + p.dport) : '');
 			var pv = ((viewMode === 'hex') ? (p.hex || '') : (p.payload || '')).replace(/[\r\n\t]+/g, ' ').substring(0, 80);
 			h += '<tr data-i="' + i + '" onclick="selectPacket(' + i + ')" style="cursor:pointer;">' +
-				'<td>' + (i + 1) + '</td><td style="white-space:nowrap;">' + capEsc(p.time) + '</td>' +
+				'<td>' + (i + 1) + '</td><td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + capEsc(p.time) + '</td>' +
 				'<td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + capEsc(src) + '</td>' +
 				'<td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + capEsc(dst) + '</td>' +
 				'<td>' + capEsc(p.proto) + '</td><td style="white-space:nowrap;">' + capEsc(p.info) + '</td>' +
 				'<td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + capEsc(pv) + '</td></tr>';
 		}
-		box.innerHTML = h + '</table>';
+		box.innerHTML = h + '</tbody></table>';
 		selectPacket(0);
 	}
-	function setViewMode(m) { viewMode = m; selectPacket(selIdx); }
+	function setViewMode(m) {
+		viewMode = m;
+		var sel = document.getElementById('detail_mode');
+		if (sel) sel.value = m;
+		selectPacket(selIdx);
+	}
 	function capture_view(cap_name) {
 		var modal = document.getElementById('tcpdump_view_modal');
 		var box = document.getElementById('tcpdump_view_text');
@@ -306,15 +313,16 @@ $Id$
 	<div style="background:#fff;margin:40px auto;max-width:1300px;height:85vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
 		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
 			<b>抓包内容</b>
-			<span>
-				<button type="button" class="cbi-button" onclick="setViewMode('text')">文本</button>
-				<button type="button" class="cbi-button" onclick="setViewMode('hex')">十六进制</button>
-				<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
-			</span>
+			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
 		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>
 		<div style="border-top:1px solid #ddd;height:35%;min-height:180px;display:flex;flex-direction:column;background:#fafafa;">
-			<div style="padding:4px 10px;font-size:12px;color:#666;">详情</div>
+			<div style="padding:4px 10px;font-size:12px;color:#666;display:flex;align-items:center;gap:10px;">详情
+				<select id="detail_mode" onchange="setViewMode(this.value)" style="font-size:12px;">
+					<option value="text">文本</option>
+					<option value="hex">十六进制</option>
+				</select>
+			</div>
 			<pre id="tcpdump_detail" style="margin:0;padding:8px;overflow:auto;flex:1;font-size:12px;line-height:1.35;"></pre>
 		</div>
 	</div>
