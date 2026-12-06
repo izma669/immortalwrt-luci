@@ -226,29 +226,43 @@ $Id$
 			date.getHours() + ":" + date.getMinutes() + ":" + date.getSeconds()
 	}
 
-	var viewPackets = [], viewMode = 'text';
+	var viewPackets = [], viewMode = 'text', selIdx = 0;
 	function capEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+	function selectPacket(i) {
+		if (i < 0 || i >= viewPackets.length) return;
+		selIdx = i;
+		var rows = document.querySelectorAll('#tcpdump_view_text tr[data-i]');
+		for (var r = 0; r < rows.length; r++) rows[r].style.background = (r === i) ? '#e8f0fe' : '';
+		var p = viewPackets[i];
+		var src = p.src + (p.sport ? (':' + p.sport) : '');
+		var dst = p.dst + (p.dport ? (':' + p.dport) : '');
+		var content = (viewMode === 'hex') ? (p.hex || '') : (p.payload || '');
+		var head = '时间: ' + p.time + '\n源: ' + src + '\n目的: ' + dst + '\n协议: ' + p.proto + '\n信息: ' + p.info + '\n\n';
+		document.getElementById('tcpdump_detail').textContent = head + content;
+	}
 	function renderPackets() {
 		var box = document.getElementById('tcpdump_view_text');
 		if (!box) return;
 		if (!viewPackets.length) { box.textContent = '没有可显示的包'; return; }
-		var h = '<table class="cbi-section-table" style="width:100%;table-layout:fixed;word-break:break-all;">' +
-			'<colgroup><col style="width:150px"><col style="width:190px"><col style="width:190px"><col style="width:55px"><col style="width:150px"><col></colgroup>' +
-			'<tr><th>时间</th><th>源</th><th>目的</th><th>协议</th><th>信息</th><th>内容</th></tr>';
+		var h = '<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
+			'<colgroup><col style="width:45px"><col style="width:145px"><col style="width:180px"><col style="width:180px"><col style="width:60px"><col style="width:120px"><col></colgroup>' +
+			'<tr><th>#</th><th>时间</th><th>源</th><th>目的</th><th>协议</th><th>信息</th><th>预览</th></tr>';
 		for (var i = 0; i < viewPackets.length; i++) {
 			var p = viewPackets[i];
 			var src = p.src + (p.sport ? (':' + p.sport) : '');
 			var dst = p.dst + (p.dport ? (':' + p.dport) : '');
-			var content = (viewMode === 'hex') ? (p.hex || '') : (p.payload || '');
-			if (content.length > 800) content = content.substring(0, 800) + '...';
-			h += '<tr><td style="white-space:nowrap;">' + capEsc(p.time) + '</td><td>' + capEsc(src) +
-				'</td><td>' + capEsc(dst) + '</td><td>' + capEsc(p.proto) + '</td><td>' + capEsc(p.info) +
-				'</td><td><pre style="margin:0;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow:auto;">' +
-				capEsc(content) + '</pre></td></tr>';
+			var pv = ((viewMode === 'hex') ? (p.hex || '') : (p.payload || '')).replace(/[\r\n\t]+/g, ' ').substring(0, 80);
+			h += '<tr data-i="' + i + '" onclick="selectPacket(' + i + ')" style="cursor:pointer;">' +
+				'<td>' + (i + 1) + '</td><td style="white-space:nowrap;">' + capEsc(p.time) + '</td>' +
+				'<td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + capEsc(src) + '</td>' +
+				'<td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + capEsc(dst) + '</td>' +
+				'<td>' + capEsc(p.proto) + '</td><td style="white-space:nowrap;">' + capEsc(p.info) + '</td>' +
+				'<td style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + capEsc(pv) + '</td></tr>';
 		}
 		box.innerHTML = h + '</table>';
+		selectPacket(0);
 	}
-	function setViewMode(m) { viewMode = m; renderPackets(); }
+	function setViewMode(m) { viewMode = m; selectPacket(selIdx); }
 	function capture_view(cap_name) {
 		var modal = document.getElementById('tcpdump_view_modal');
 		var box = document.getElementById('tcpdump_view_text');
@@ -289,7 +303,7 @@ $Id$
 	document.onload = update_poll();
 //]]></script>
 <div id="tcpdump_view_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9999;">
-	<div style="background:#fff;margin:40px auto;max-width:1100px;max-height:80vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
+	<div style="background:#fff;margin:40px auto;max-width:1300px;height:85vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
 		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
 			<b>抓包内容</b>
 			<span>
@@ -298,7 +312,11 @@ $Id$
 				<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 			</span>
 		</div>
-		<div id="tcpdump_view_text" style="margin:0;padding:10px;overflow:auto;font-size:12px;line-height:1.4;flex:1;">加载中...</div>
+		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>
+		<div style="border-top:1px solid #ddd;height:35%;min-height:180px;display:flex;flex-direction:column;background:#fafafa;">
+			<div style="padding:4px 10px;font-size:12px;color:#666;">详情</div>
+			<pre id="tcpdump_detail" style="margin:0;padding:8px;overflow:auto;flex:1;font-size:12px;line-height:1.35;"></pre>
+		</div>
 	</div>
 </div>
 <%+footer%>
