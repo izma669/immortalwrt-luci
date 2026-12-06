@@ -579,14 +579,14 @@ function capture_stats()
 		return
 	end
 	local cnt = luci.sys.exec(string.format("tcpdump -nn -r '%s' 2>/dev/null | wc -l", path)) or "0"
-	local first = luci.sys.exec(string.format("tcpdump -nn -r '%s' -c 1 2>/dev/null", path)) or ""
-	local last = luci.sys.exec(string.format("tcpdump -nn -r '%s' 2>/dev/null | tail -n 1", path)) or ""
+	local first = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s' -c 1 2>/dev/null | cut -d' ' -f1-2", path)) or ""
+	local last = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s' 2>/dev/null | tail -n 1 | cut -d' ' -f1-2", path)) or ""
 	res.ok = true
 	res.name = name
 	res.size = st.size or 0
 	res.count = tonumber((cnt:gsub("%s+", ""))) or 0
-	res.first = first:match("(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+)") or ""
-	res.last = last:match("(%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+)") or ""
+	res.first = (first:gsub("%s+$", ""))
+	res.last = (last:gsub("%s+$", ""))
 	luci.http.prepare_content("application/json")
 	luci.http.write_json(res)
 end
