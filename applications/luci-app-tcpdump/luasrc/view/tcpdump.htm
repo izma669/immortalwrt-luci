@@ -278,7 +278,7 @@ $Id$
 		if (i < 0 || i >= viewSessions.length) return;
 		selIdx = i;
 		var rows = document.querySelectorAll('#tcpdump_view_text tr[data-i]');
-		for (var r = 0; r < rows.length; r++) rows[r].style.background = (r === i) ? '#e8f0fe' : '';
+		for (var r = 0; r < rows.length; r++) rows[r].style.background = (r === i) ? '#b6d4fe' : '';
 		var s = viewSessions[i];
 		var content = (viewMode === 'hex') ? s.hexs.join('\n---\n') : s.payloads.join('\n---\n');
 		if (content.length > 12000) content = content.substring(0, 12000) + '\n...';
@@ -320,6 +320,19 @@ $Id$
 		if (sel) sel.value = m;
 		selectPacket(selIdx);
 	}
+	document.addEventListener('keydown', function(e) {
+		var modal = document.getElementById('tcpdump_view_modal');
+		if (!modal || modal.style.display === 'none') return;
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault();
+			var n = selIdx + (e.key === 'ArrowDown' ? 1 : -1);
+			if (n >= 0 && n < viewSessions.length) {
+				selectPacket(n);
+				var row = document.querySelector('#tcpdump_view_text tr[data-i="' + n + '"]');
+				if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+			}
+		}
+	});
 	function reloadDecode() { if (currentCap) capture_view(currentCap); }
 	function capture_view(cap_name) {
 		var modal = document.getElementById('tcpdump_view_modal');
@@ -329,6 +342,9 @@ $Id$
 		modal.style.display = 'block';
 		box.innerHTML = '加载中...';
 		var bpf = (document.getElementById('cap_filter2') || {}).value || '';
+		var ip = (document.getElementById('cap_ip') || {}).value || '';
+		var search = (document.getElementById('cap_search') || {}).value || '';
+		var limit = (document.getElementById('cap_limit') || {}).value || '500';
 		var x = new XMLHttpRequest();
 		x.open('POST', '<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_decode', true);
 		x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -342,7 +358,8 @@ $Id$
 				else box.textContent = r.text || r.error || '';
 			} catch(e) { box.textContent = '解析失败'; }
 		};
-		x.send('name=' + encodeURIComponent(cap_name) + '&mode=ascii&filter=' + encodeURIComponent(bpf));
+		x.send('name=' + encodeURIComponent(cap_name) + '&mode=ascii&filter=' + encodeURIComponent(bpf) +
+			'&ip=' + encodeURIComponent(ip) + '&search=' + encodeURIComponent(search) + '&limit=' + encodeURIComponent(limit));
 	}
 
 	function capture_get(type, cap_name) {
@@ -367,7 +384,15 @@ $Id$
 	<div style="background:#fff;margin:40px auto;width:98vw;max-width:none;height:92vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
 		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
 			<b>抓包内容</b>
-			<input id="cap_filter2" placeholder="过滤：udp port 1900" style="width:240px;" />
+			<input id="cap_filter2" placeholder="BPF" style="width:160px;" />
+			<input id="cap_ip" placeholder="IP 地址" style="width:120px;" />
+			<input id="cap_search" placeholder="文本内容" style="width:140px;" />
+			<select id="cap_limit" style="width:80px;">
+				<option value="500">500</option>
+				<option value="1000">1000</option>
+				<option value="2000">2000</option>
+				<option value="5000">5000</option>
+			</select>
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>

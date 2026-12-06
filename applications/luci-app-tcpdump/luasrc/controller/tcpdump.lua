@@ -345,6 +345,11 @@ function capture_decode()
 	local name = luci.http.formvalue("name") or ""
 	local mode = luci.http.formvalue("mode") or "ascii"
 	local filter = luci.http.formvalue("filter") or ""
+	local ip = luci.http.formvalue("ip") or ""
+	local search = luci.http.formvalue("search") or ""
+	local limit = tonumber(luci.http.formvalue("limit")) or 500
+	if limit < 50 then limit = 50 end
+	if limit > 5000 then limit = 5000 end
 	local res = { ok = false, text = "" }
 	if name == "" or name:find("/", 1, true) or name:find("\\", 1, true) or name:find("..", 1, true) then
 		res.text = "invalid capture name"
@@ -362,10 +367,14 @@ function capture_decode()
 	end
 	f:close()
 	if not filter:match("^[%w%s%.:%/%-%*]*$") then filter = "" end
-	local bpf = ""
-	if filter ~= "" then bpf = " '" .. filter .. "'" end
+	if not ip:match("^[%w%.:]*$") then ip = "" end
+	local bpf = filter
+	if ip ~= "" then
+		bpf = (bpf ~= "" and (bpf .. " and ") or "") .. "host " .. ip
+	end
+	if bpf ~= "" then bpf = " '" .. bpf .. "'" end
 	local opt = (mode == "hex") and "-X" or "-A"
-	local cmd = string.format("tcpdump -nn -tttt -r '%s'%s %s -c 500 2>/dev/null", path, bpf, opt)
+	local cmd = string.format("tcpdump -nn -tttt -r '%s'%s %s -c %d 2>/dev/null", path, bpf, opt, limit)
 	local raw = luci.sys.exec(cmd) or ""
 	res.text = raw
 	res.packets = {}
@@ -396,8 +405,17 @@ function capture_decode()
 		end
 	end
 	flush()
+	if search ~= "" then
+		local sl = search:lower()
+		local f = {}
+		for _, p in ipairs(res.packets) do
+			local blob = ((p.payload or "") .. " " .. (p.info or "") .. " " .. (p.src or "") .. " " .. (p.dst or "")):lower()
+			if blob:find(sl, 1, true) then f[#f + 1] = p end
+		end
+		res.packets = f
+	end
 	local rawhex = ""
-	if filter == "" then rawhex = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s' -X -c 500 2>/dev/null", path)) or "" end
+	if filter == "" and ip == "" and search == "" then rawhex = luci.sys.exec(string.format("tcpdump -nn -tttt -r '%s' -X -c %d 2>/dev/null", path, limit)) or "" end
 	local hp, hcur = {}, nil
 	for line in rawhex:gmatch("[^\n]+") do
 		if line:match("^%d%d%d%d%-%d%d%-%d%d %d%d:%d%d:%d%d%.%d+ IP") then
