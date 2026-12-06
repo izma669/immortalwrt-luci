@@ -77,7 +77,7 @@ function param_check(ifname, stop_value, stop_unit, filter)
 		end
 	end
 	-- Check special interface name "any"
-	if iface == 'any' then check = true end
+	if ifname == 'any' then check = true end
 	-- ERROR interface name not found
 	if not check then
 		table.insert(message, "Interface does not exist or is not valid.")
