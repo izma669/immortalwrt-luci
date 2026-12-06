@@ -23,18 +23,18 @@ $Id$
 <%+header%>
 
 <fieldset class="cbi-section">
-	<legend><%:Start network capture%></legend>
+	<legend>开始抓包</legend>
 	<div class="cbi-section-node">
 		<table class="cbi-section-table">
 			<tr>
-				<th><%:Interface%></th>
-				<th colspan='2'><%:seconds, packets%></th>
-				<th><%:Filter%></th>
-				<th><%:Actions%></th>
+				<th>接口</th>
+				<th colspan='2'>时长 / 包数</th>
+				<th>过滤条件</th>
+				<th>操作</th>
 			</tr>
 			<tr>
 				<td>
-					<select title="<%:Interface%>" style="width:auto" id="cap_ifname">
+					<select title="接口" style="width:auto" id="cap_ifname">
 						<%
 					 local nixio = require "nixio"
 					 for k, v in ipairs(nixio.getifaddrs()) do
@@ -45,21 +45,25 @@ $Id$
 						end
 					  end
 				  %>
-						<option value="any"><%:any%></option>
+						<option value="any">全部接口</option>
 					</select>
 				</td>
 				<td colspan='2'>
 					<input id="cap_stop_value" type="text" value="0" />
 					<select title="<%:timeout, bytes, seconds%>" id="cap_stop_unit" style="width:auto">
-						<option value="T"><%:seconds%></option>
-						<option value="P"><%:packets%></option>
+						<option value="T">秒</option>
+						<option value="P">个包</option>
 					</select>
 				</td>
 				<td>
-					<input style="margin: 5px 0" type="text" title="<%:Filter%>" placeholder="filter" id="cap_filter" />
+					<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+					<input style="width:120px;" type="text" placeholder="BPF 表达式" id="cap_filter" />
+					<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /></span>
+					<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /></span>
+				</div>
 				</td>
 				<td>
-					<input type="button" id="bt_capture" value="<%:Disabled%>" class="cbi-button" disabled />
+					<input type="button" id="bt_capture" value="加载中" class="cbi-button" disabled />
 				</td>
 			</tr>
 		</table>
@@ -67,7 +71,7 @@ $Id$
 </fieldset>
 
 <fieldset class="cbi-section">
-	<legend><%:Output%></legend>
+	<legend>抓包输出</legend>
 	<span id="tcpdump-message"></span>
 	<span id="tcpdump-log"></span>
 </fieldset>
@@ -75,14 +79,14 @@ $Id$
 <hr />
 
 <fieldset class="cbi-section">
-	<legend><%:Capture links%></legend>
+	<legend>抓包文件</legend>
 	<div class="cbi-section-node">
 		<table id="t_list" class="cbi-section-table">
 			<tr class="cbi-section-table-titles">
-				<th class="cbi-section-table-cell"><%:Capture file%></th>
-				<th class="cbi-section-table-cell"><%:Modification date%></th>
-				<th class="cbi-section-table-cell"><%:Capture size%></th>
-				<th class="cbi-section-table-cell"><%:Actions%></th>
+				<th class="cbi-section-table-cell">文件名</th>
+				<th class="cbi-section-table-cell">修改时间</th>
+				<th class="cbi-section-table-cell">大小</th>
+				<th class="cbi-section-table-cell">操作</th>
 			</tr>
 		</table>
 	</div>
@@ -99,10 +103,10 @@ $Id$
 	function update_button() {
 		var bt_capture = document.getElementById('bt_capture');
 		if (!capture_active) {
-			bt_capture.value = '<%:Start capture%>';
+			bt_capture.value = '开始抓包';
 			bt_capture.onclick = capture_start;
 		} else {
-			bt_capture.value = '<%:Stop capture%>';
+			bt_capture.value = '停止抓包';
 			bt_capture.onclick = capture_stop;
 		}
 		bt_capture.disabled = false;
@@ -112,16 +116,30 @@ $Id$
 		var elem_ifname = document.getElementById('cap_ifname');
 		var elem_stop_value = document.getElementById('cap_stop_value');
 		var elem_stop_unit = document.getElementById('cap_stop_unit');
-		var elem_filter = document.getElementById('cap_filter');
-
 		var ifname = elem_ifname.options[elem_ifname.selectedIndex].value;
 		var stop_value = elem_stop_value.value;
 		var stop_unit = elem_stop_unit.options[elem_stop_unit.selectedIndex].value;
-		var filter = elem_filter.value;
-		// TODO Implement checks?
-		XHR.get('<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_start/' +
-			ifname + '/' + stop_value + '/' + stop_unit + '/' + filter,
-			null, update_callback)
+		var bpf = (document.getElementById('cap_filter').value || '').replace(/^\s+|\s+$/g, '');
+		var ip = (document.getElementById('cap_ip').value || '').replace(/^\s+|\s+$/g, '');
+		var ipDir = document.getElementById('cap_ip_dir').value;
+		var port = (document.getElementById('cap_port').value || '').replace(/^\s+|\s+$/g, '');
+		var portDir = document.getElementById('cap_port_dir').value;
+		var parts = [];
+		if (bpf) parts.push(bpf);
+		if (ip) parts.push((ipDir ? ipDir + ' ' : '') + 'host ' + ip);
+		if (port) parts.push((portDir ? portDir + ' ' : '') + 'port ' + port);
+		var filter = parts.join(' and ');
+		var x = new XMLHttpRequest();
+		x.open('POST', '<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_start', true);
+		x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+		x.onreadystatechange = function() {
+			if (x.readyState !== 4) return;
+			var j = null;
+			try { j = JSON.parse(x.responseText); } catch(e) {}
+			update_callback(x, j);
+		};
+		x.send('ifname=' + encodeURIComponent(ifname) + '&stop_value=' + encodeURIComponent(stop_value) +
+			'&stop_unit=' + encodeURIComponent(stop_unit) + '&filter=' + encodeURIComponent(filter));
 	}
 
 	function capture_stop() {
@@ -152,14 +170,14 @@ $Id$
 		if (!xhr) {
 			var cell = table.insertRow(-1).insertCell(0);
 			cell.colSpan = table.rows[0].cells.length;
-			cell.innerHTML = '<em><br />Could not retrieve captures.</em>';
+			cell.innerHTML = '<em><br />无法获取抓包列表</em>';
 			return;
 		}
 		var entries = json.list.entries;
 		if (!entries || !entries.length) {
 			var cell = table.insertRow(-1).insertCell(0);
 			cell.colSpan = table.rows[0].cells.length;
-			cell.innerHTML = '<em><br />There are no captures available yet.</em>';
+			cell.innerHTML = '<em><br />还没有抓包文件</em>';
 			return;
 		}
 		// Add rows
@@ -172,11 +190,11 @@ $Id$
 			row.insertCell().innerHTML = human_date(entries[i].mtime);
 			row.insertCell().innerHTML = human_size(entries[i].size);
 			var cell = row.insertCell();
-			cell.innerHTML += '<input type="button" onclick="capture_get(\'pcap\', \'' + entries[i].name + '\')" class="cbi-button cbi-button-download" value ="<%:pcap file%>" />';
+			cell.innerHTML += '<input type="button" onclick="capture_get(\'pcap\', \'' + entries[i].name + '\')" class="cbi-button cbi-button-download" value ="pcap 文件" />';
 			cell.innerHTML += '<input type="button" onclick="capture_view(\'' + entries[i].name + '\')" class="cbi-button" value ="查看内容" />';
-			cell.innerHTML += '<input type="button" onclick="capture_get(\'filter\', \'' + entries[i].name + '\')" class="cbi-button cbi-button-download" value ="<%:filter file%>" />';
+			cell.innerHTML += '<input type="button" onclick="capture_get(\'filter\', \'' + entries[i].name + '\')" class="cbi-button cbi-button-download" value ="过滤规则" />';
 			cell.lastChild.disabled = !entries[i].filter;
-			cell.innerHTML += '<input type="button" onclick="capture_remove(\'' + entries[i].name + '\')" class="cbi-button cbi-button-reset" value ="<%:Remove%>" />';
+			cell.innerHTML += '<input type="button" onclick="capture_remove(\'' + entries[i].name + '\')" class="cbi-button cbi-button-reset" value ="删除" />';
 		}
 		// Add summary row at the end
 		var row = table.insertRow(-1);
@@ -184,7 +202,7 @@ $Id$
 		row.insertCell();
 		row.insertCell().innerHTML = human_size(total_size);
 		row.insertCell().innerHTML = '<input type="button" onclick="capture_get(\'all\')" class="cbi-button cbi-button-download" value ="<%:Download%>" />';
-		row.cells[row.cells.length - 1].innerHTML += '<input type="button" onclick="capture_remove(\'all\')" class="cbi-button cbi-button-reset" value ="<%:Remove%>" />';
+		row.cells[row.cells.length - 1].innerHTML += '<input type="button" onclick="capture_remove(\'all\')" class="cbi-button cbi-button-reset" value ="删除" />';
 	}
 
 	function update_status(xhr, json) {

@@ -102,6 +102,10 @@ function param_check(ifname, stop_value, stop_unit, filter)
 end
 
 function capture_start(ifname, stop_value, stop_unit, filter)
+	ifname = ifname or luci.http.formvalue("ifname")
+	stop_value = stop_value or luci.http.formvalue("stop_value")
+	stop_unit = stop_unit or luci.http.formvalue("stop_unit")
+	filter = filter or luci.http.formvalue("filter")
 	local active, pid = capture_active()
 	local res = {}
 	local cmd = {}
