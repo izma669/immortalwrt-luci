@@ -60,8 +60,8 @@ $Id$
 					<div style="display:flex;gap:6px;align-items:flex-start;">
 					<input style="width:120px;margin-top:1px;" type="text" placeholder="BPF 表达式" id="cap_filter" />
 					<div style="display:flex;flex-direction:column;gap:6px;">
-						<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /></span>
-						<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /></span>
+						<span class="fg"><select id="cap_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_ip" placeholder="IP 地址" style="width:110px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="cap_ip_ex" /> 排除</label></span>
+						<span class="fg"><select id="cap_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="cap_port" placeholder="端口" style="width:70px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="cap_port_ex" /> 排除</label></span>
 					</div>
 				</div>
 				</td>
@@ -155,8 +155,8 @@ $Id$
 		var portDir = document.getElementById('cap_port_dir').value;
 		var parts = [];
 		if (bpf) parts.push(bpf);
-		if (ip) parts.push((ipDir ? ipDir + ' ' : '') + 'host ' + ip);
-		if (port) parts.push((portDir ? portDir + ' ' : '') + 'port ' + port);
+		if (ip) parts.push(((document.getElementById('cap_ip_ex') || {}).checked ? 'not ' : '') + (ipDir ? ipDir + ' ' : '') + 'host ' + ip);
+		if (port) parts.push(((document.getElementById('cap_port_ex') || {}).checked ? 'not ' : '') + (portDir ? portDir + ' ' : '') + 'port ' + port);
 		var filter = parts.join(' and ');
 		var x = new XMLHttpRequest();
 		x.open('POST', '<%=luci.dispatcher.build_url("admin", "network", "tcpdump")%>/capture_start', true);
@@ -634,7 +634,7 @@ $Id$
 		};
 		x.send('name=' + encodeURIComponent(cap_name) + '&mode=ascii&filter=' + encodeURIComponent(bpf) +
 			'&ip=' + encodeURIComponent(ip) + '&ip_dir=' + encodeURIComponent(ipDir) + '&port=' + encodeURIComponent(port) +
-			'&port_dir=' + encodeURIComponent(portDir) + '&search=' + encodeURIComponent(search) + '&limit=' + encodeURIComponent(limit) + '&tail=' + encodeURIComponent(tailMode));
+			'&port_dir=' + encodeURIComponent(portDir) + '&ip_ex=' + encodeURIComponent(ipEx) + '&port_ex=' + encodeURIComponent(portEx) + '&search=' + encodeURIComponent(search) + '&limit=' + encodeURIComponent(limit) + '&tail=' + encodeURIComponent(tailMode));
 	}
 
 	function capture_get(type, cap_name) {
@@ -700,8 +700,8 @@ $Id$
 			<select id="cap_view" onchange="setListMode(this.value)" style="width:80px;"><option value="session">会话</option><option value="packet">数据包</option></select>
 			<span class="bpf-help">语法<span class="bpf-tip">udp port 1900 — 只看 UDP 1900 端口<br>tcp and host 192.168.0.187 — 只看该 IP 的 TCP<br>src net 192.168.0.0/24 — 源地址属于该网段<br>icmp — 只看 ICMP（ping）<br>not arp — 排除 ARP<br>udp and port 53 — UDP 53 端口（DNS）</span></span>
 			<input id="view_filter" placeholder="BPF" style="width:160px;" />
-			<span class="fg"><select id="view_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_ip" placeholder="IP 地址" style="width:110px;" /></span>
-			<span class="fg"><select id="view_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_port" placeholder="端口" style="width:70px;" /></span>
+			<span class="fg"><select id="view_ip_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_ip" placeholder="IP 地址" style="width:110px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="view_ip_ex" /> 排除</label></span>
+			<span class="fg"><select id="view_port_dir" style="width:60px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_port" placeholder="端口" style="width:70px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="view_port_ex" /> 排除</label></span>
 			<input id="view_maxpkts" placeholder="会话最大包数" style="width:105px;" />
 			<input id="view_search" placeholder="文本内容" style="width:120px;" />
 			<button type="button" class="cbi-button" onclick="reloadDecode()">过滤</button>

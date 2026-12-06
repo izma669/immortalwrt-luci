@@ -390,6 +390,8 @@ function capture_decode()
 	local ip_dir = luci.http.formvalue("ip_dir") or ""
 	local port = luci.http.formvalue("port") or ""
 	local port_dir = luci.http.formvalue("port_dir") or ""
+	local ip_ex = luci.http.formvalue("ip_ex") or ""
+	local port_ex = luci.http.formvalue("port_ex") or ""
 	local limit = tonumber(luci.http.formvalue("limit")) or 500
 	local tail = luci.http.formvalue("tail") or ""
 	if limit < 50 then limit = 50 end
@@ -418,10 +420,12 @@ function capture_decode()
 	local bpf = filter
 	if ip ~= "" then
 		local pfx = (ip_dir ~= "" and (ip_dir .. " ") or "")
+		if ip_ex == "1" then pfx = "not " .. pfx end
 		bpf = (bpf ~= "" and (bpf .. " and ") or "") .. pfx .. "host " .. ip
 	end
 	if port ~= "" then
 		local pfx = (port_dir ~= "" and (port_dir .. " ") or "")
+		if port_ex == "1" then pfx = "not " .. pfx end
 		bpf = (bpf ~= "" and (bpf .. " and ") or "") .. pfx .. "port " .. port
 	end
 	if bpf ~= "" then bpf = " '" .. bpf .. "'" end
