@@ -340,6 +340,50 @@ $Id$
 		});
 		renderPackets();
 	}
+	function toggleMoreModes() {
+		var m = document.getElementById('more_dmbtns'), b = document.getElementById('btn_more_modes');
+		if (!m) return;
+		var show = m.style.display === 'none';
+		m.style.display = show ? 'inline' : 'none';
+		if (b) b.innerHTML = show ? '收起 ▲' : '更多 ▼';
+	}
+	function extractView(mode, text, hex, info) {
+		if (mode === 'hex') return fmtHex(hex || '');
+		if (mode === 'auto') {
+			var pr = 0, tt = text.length || 1;
+			for (var i = 0; i < text.length; i++) { var c = text.charCodeAt(i); if ((c >= 32 && c < 127) || c === 10 || c === 13 || c === 9) pr++; }
+			return (pr / tt >= 0.75) ? text : fmtHex(hex || '');
+		}
+		var lines = (text || '').split(/\r?\n/);
+		if (mode === 'url') {
+			var seen = {}, out = [];
+			(text.match(/https?:\/\/[^\s"'<>]+/g) || []).forEach(function(u) { if (!seen[u]) { seen[u] = 1; out.push(u); } });
+			return out.length ? out.join('\n') : '(未发现 URL)';
+		}
+		if (mode === 'http') {
+			var hl = lines.filter(function(l) { return /^(GET|POST|PUT|DELETE|HEAD|OPTIONS|CONNECT|HTTP\/|Host:|User-Agent:|Content-Type:|Content-Length:|Authorization:|Cookie:|Referer:)/i.test(l); });
+			return hl.length ? hl.join('\n') : '(未发现 HTTP 头)';
+		}
+		if (mode === 'ssdp') {
+			var sl = lines.filter(function(l) { return /^(NOTIFY|M-SEARCH|HTTP\/1\.1|HOST:|NT:|NTS:|LOCATION:|USN:|CACHE-CONTROL:|SERVER:|ST:)/i.test(l); });
+			return sl.length ? sl.join('\n') : '(未发现 SSDP 内容)';
+		}
+		if (mode === 'dns' || mode === 'sni') {
+			var seen2 = {}, out2 = [];
+			(text.match(/[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}/g) || []).forEach(function(d) { if (!seen2[d]) { seen2[d] = 1; out2.push(d); } });
+			return out2.length ? out2.join('\n') : '(未发现域名)';
+		}
+		if (mode === 'json') {
+			try { return JSON.stringify(JSON.parse(text), null, 2); } catch (e) { return '(不是 JSON 或内容不完整)'; }
+		}
+		if (mode === 'tcp') return info || '(无)';
+		if (mode === 'strings') {
+			var ss = text.match(/[ -~]{4,}/g) || [];
+			return ss.length ? ss.join('\n') : '(未发现可打印字符串)';
+		}
+		if (mode === 'cert') return '证书解析需要完整 TLS 握手包，当前仅显示原始载荷。';
+		return text;
+	}
 	function selectPacket(i) {
 		if (i < 0 || i >= viewSessions.length) return;
 		selIdx = i;
@@ -348,27 +392,7 @@ $Id$
 		var s = viewSessions[i];
 		var textAll = s.payloads.join('\n---\n');
 		var hexAll = s.hexs.map(fmtHex).join('\n---\n');
-		var content;
-		if (viewMode === 'hex') {
-			content = hexAll;
-		} else if (viewMode === 'url') {
-			var urls = [], seen = {}, re = /https?:\/\/[^\s"'<>]+/g, mm;
-			for (var ui = 0; ui < s.payloads.length; ui++) {
-				while ((mm = re.exec(s.payloads[ui])) !== null) {
-					if (!seen[mm[0]]) { seen[mm[0]] = 1; urls.push(mm[0]); }
-				}
-			}
-			content = urls.length ? urls.join('\n') : '(未发现 URL)';
-		} else if (viewMode === 'auto') {
-			var printable = 0, total = textAll.length || 1;
-			for (var ci = 0; ci < textAll.length; ci++) {
-				var cc = textAll.charCodeAt(ci);
-				if ((cc >= 32 && cc < 127) || cc === 10 || cc === 13 || cc === 9) printable++;
-			}
-			content = (printable / total >= 0.75) ? textAll : hexAll;
-		} else {
-			content = textAll;
-		}
+		var content = extractView(viewMode, textAll, hexAll, s.proto + ' / ' + s.count + ' 个包');
 		if (content.length > 12000) content = content.substring(0, 12000) + '\n...';
 		var head = '协议: ' + s.proto + '\n本地: ' + s.local + ':' + s.lport + '\n远程: ' + s.remote + ':' + s.rport +
 			'\n数据包: ' + s.count + ' 个 / ' + s.bytes + ' 字节\n捕获: ' + s.start + '\n结束: ' + s.end + '\n\n';
@@ -465,7 +489,7 @@ $Id$
 		var rows = document.querySelectorAll('#tcpdump_view_text tr[data-i]');
 		for (var r = 0; r < rows.length; r++) rows[r].className = (r === i) ? 'sel' : '';
 		var p = viewPackets[i];
-		var content = (viewMode === 'hex') ? fmtHex(p.hex || '') : (p.payload || '');
+		var content = extractView(viewMode, p.payload || '', p.hex || '', p.info);
 		var head = '时间: ' + p.time + '\n协议: ' + p.proto + '\n源: ' + p.src + ':' + p.sport + '\n目的: ' + p.dst + ':' + p.dport + '\n信息: ' + p.info + '\n\n';
 		document.getElementById('tcpdump_detail').textContent = head + content;
 	}
@@ -866,6 +890,18 @@ $Id$
 					<button type="button" class="cbi-button dmbtn" data-mode="text" onclick="setViewMode('text')">ASCII 码</button>
 					<button type="button" class="cbi-button dmbtn" data-mode="hex" onclick="setViewMode('hex')">十六进制值</button>
 					<button type="button" class="cbi-button dmbtn" data-mode="url" onclick="setViewMode('url')">URL 列表</button>
+					<button type="button" class="cbi-button" id="btn_more_modes" onclick="toggleMoreModes()">更多 ▼</button>
+					<span id="more_dmbtns" style="display:none;">
+						<button type="button" class="cbi-button dmbtn" data-mode="sni" onclick="setViewMode('sni')">域名/SNI</button>
+						<button type="button" class="cbi-button dmbtn" data-mode="http" onclick="setViewMode('http')">HTTP</button>
+						<button type="button" class="cbi-button dmbtn" data-mode="dns" onclick="setViewMode('dns')">DNS</button>
+						<button type="button" class="cbi-button dmbtn" data-mode="ssdp" onclick="setViewMode('ssdp')">SSDP</button>
+						<button type="button" class="cbi-button dmbtn" data-mode="payload" onclick="setViewMode('payload')">仅载荷</button>
+						<button type="button" class="cbi-button dmbtn" data-mode="json" onclick="setViewMode('json')">JSON</button>
+						<button type="button" class="cbi-button dmbtn" data-mode="tcp" onclick="setViewMode('tcp')">TCP标志</button>
+						<button type="button" class="cbi-button dmbtn" data-mode="strings" onclick="setViewMode('strings')">字符串</button>
+						<button type="button" class="cbi-button dmbtn" data-mode="cert" onclick="setViewMode('cert')">证书</button>
+					</span>
 				</span>
 			</div>
 			<pre id="tcpdump_detail" style="margin:0;padding:12px;overflow:auto;flex:1;font-size:13px;line-height:1.55;color:#111;background:#fff;font-family:Consolas,Menlo,Monaco,monospace;font-weight:500;"></pre>
