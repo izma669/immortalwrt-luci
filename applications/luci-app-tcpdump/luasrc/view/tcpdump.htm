@@ -818,7 +818,7 @@ $Id$
 </div>
 <div id="tcpdump_stats_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9998;">
 	<div style="background:#fff;margin:80px auto;width:520px;border-radius:6px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.3);">
-		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
+		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap;">
 			<b>抓包统计</b>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_stats_modal').style.display='none'">关闭</button>
 		</div>
@@ -832,7 +832,7 @@ $Id$
 .bpf-help .bpf-tip{display:none;position:absolute;top:20px;left:0;background:#333;color:#fff;padding:8px 10px;border-radius:4px;white-space:nowrap;z-index:10000;font-size:12px;line-height:1.7;box-shadow:0 2px 8px rgba(0,0,0,.25);}
 .bpf-help:hover .bpf-tip{display:block;}.fg select{border-radius:4px 0 0 4px;}.fg input{border-radius:0 4px 4px 0;border-left:0;}</style>
 	<div style="position:relative;background:#fff;margin:40px auto;width:98vw;max-width:none;height:92vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
-		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
+		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap;">
 			<b>抓包内容</b>
 			<span style="font-size:12px;color:#555;">视图</span>
 			<button type="button" class="cbi-button viewbtn active" id="btn_view_session" onclick="setListMode('session')">会话</button><button type="button" class="cbi-button viewbtn" id="btn_view_packet" onclick="setListMode('packet')">数据包</button>
