@@ -439,6 +439,23 @@ function capture_decode()
 	local raw = luci.sys.exec(cmd) or ""
 	res.text = raw
 	res.packets = {}
+	local names = {}
+	local lf = io.open("/tmp/dhcp.leases", "r")
+	if lf then
+		for line in lf:lines() do
+			local ip, nm = line:match("^%S+%s+%S+%s+(%S+)%s+(%S+)")
+			if ip and nm and nm ~= "*" then names[ip] = nm end
+		end
+		lf:close()
+	end
+	local hf = io.open("/etc/hosts", "r")
+	if hf then
+		for line in hf:lines() do
+			local ip, nm = line:match("^(%S+)%s+(%S+)")
+			if ip and nm and not names[ip] then names[ip] = nm end
+		end
+		hf:close()
+	end
 	local cur = nil
 	local function flush()
 		if cur then
@@ -461,7 +478,7 @@ function capture_decode()
 			local dh, dp = ep(dst)
 			local proto = info:match("^(%u+)") or ""
 			if info:match("^Flags") then proto = "TCP" end
-			cur = { time = ts, src = sh, sport = sp, dst = dh, dport = dp,
+			cur = { time = ts, src = sh, src_name = names[sh] or "", sport = sp, dst = dh, dst_name = names[dh] or "", dport = dp,
 				proto = proto, info = info, len = tonumber(info:match("length (%d+)")) or 0, pl = {} }
 		elseif cur then
 			cur.pl[#cur.pl + 1] = line

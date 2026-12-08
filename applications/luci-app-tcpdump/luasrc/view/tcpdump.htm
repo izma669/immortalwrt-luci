@@ -452,8 +452,9 @@ $Id$
 	}
 	function setListMode(m) {
 		viewListMode = m;
-		var sel = document.getElementById('cap_view');
-		if (sel) sel.value = m;
+		var a = document.getElementById('btn_view_session'), b = document.getElementById('btn_view_packet');
+		if (a) a.className = 'cbi-button viewbtn' + (m === 'session' ? ' active' : '');
+		if (b) b.className = 'cbi-button viewbtn' + (m === 'packet' ? ' active' : '');
 		selIdx = 0;
 		updateCountMsg();
 		renderPackets();
@@ -475,15 +476,15 @@ $Id$
 			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}#tcpdump_view_text table th{white-space:nowrap;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}</style>' +
 			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
-			'<colgroup><col style="width:28px"><col style="width:40px"><col style="width:200px"><col style="width:55px"><col><col style="width:55px"><col><col style="width:55px"><col style="width:70px"><col style="width:170px"></colgroup>' +
-			'<thead><tr><th></th><th>#</th><th>时间</th><th>协议</th><th>源IP</th><th>源端口</th><th>目的IP</th><th>目的端口</th><th>长度</th><th>信息</th></tr></thead><tbody>';
+			'<colgroup><col style="width:28px"><col style="width:40px"><col style="width:200px"><col style="width:55px"><col><col style="width:120px"><col style="width:55px"><col><col style="width:120px"><col style="width:55px"><col style="width:70px"><col style="width:170px"></colgroup>' +
+			'<thead><tr><th></th><th>#</th><th>时间</th><th>协议</th><th>源IP</th><th>源主机名</th><th>源端口</th><th>目的IP</th><th>目的主机名</th><th>目的端口</th><th>长度</th><th>信息</th></tr></thead><tbody>';
 		for (var i = 0; i < viewPackets.length; i++) {
 			var p = viewPackets[i];
 			h += '<tr data-i="' + i + '" onclick="selectRawPacket(' + i + ')" style="cursor:pointer;">' +
 				'<td><input type="checkbox" data-pi="' + i + '" ' + (pktSel[i] ? 'checked ' : '') + 'onclick="event.stopPropagation();togglePkt(' + i + ',this.checked)" /></td>' +
 				'<td>' + (i + 1) + '</td><td>' + capEsc(p.time) + '</td><td>' + capEsc(p.proto) + '</td>' +
-				'<td title="' + capEsc(p.src) + '">' + capEsc(p.src) + '</td><td>' + capEsc(p.sport || '-') + '</td>' +
-				'<td title="' + capEsc(p.dst) + '">' + capEsc(p.dst) + '</td><td>' + capEsc(p.dport || '-') + '</td>' +
+				'<td title="' + capEsc(p.src) + '">' + capEsc(p.src) + '</td><td>' + capEsc(p.src_name || '') + '</td><td>' + capEsc(p.sport || '-') + '</td>' +
+				'<td title="' + capEsc(p.dst) + '">' + capEsc(p.dst) + '</td><td>' + capEsc(p.dst_name || '') + '</td><td>' + capEsc(p.dport || '-') + '</td>' +
 				'<td>' + (p.len || 0) + '</td><td title="' + capEsc(p.info) + '">' + capEsc(p.info) + '</td></tr>';
 		}
 		box.innerHTML = h + '</tbody></table>';
@@ -504,7 +505,7 @@ $Id$
 		var h = '<style>#tcpdump_view_text table th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1px 0 #ddd;}' +
 			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}' +
-			'.dmbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}</style>' +
+			'.dmbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}.viewbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}</style>' +
 			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
 			'<colgroup><col style="width:40px"><col style="width:50px"><col style="width:' + lw + 'px"><col style="width:80px"><col style="width:' + rw + 'px"><col style="width:80px"><col style="width:55px"><col style="width:75px"><col style="width:160px"><col style="width:160px"></colgroup>' +
 			'<thead><tr><th>#</th>' + th('协议','proto') + th('本地地址','local') + th('本地端口','lport') +
@@ -771,7 +772,7 @@ $Id$
 		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
 			<b>抓包内容</b>
 			<span style="font-size:12px;color:#555;">视图</span>
-			<select id="cap_view" onchange="setListMode(this.value)" style="width:80px;"><option value="session">会话</option><option value="packet">数据包</option></select>
+			<button type="button" class="cbi-button viewbtn active" id="btn_view_session" onclick="setListMode('session')">会话</button><button type="button" class="cbi-button viewbtn" id="btn_view_packet" onclick="setListMode('packet')">数据包</button>
 			<span class="bpf-help">语法<span class="bpf-tip">udp port 1900 — 只看 UDP 1900 端口<br>tcp and host 192.168.0.187 — 只看该 IP 的 TCP<br>src net 192.168.0.0/24 — 源地址属于该网段<br>icmp — 只看 ICMP（ping）<br>not arp — 排除 ARP<br>udp and port 53 — UDP 53 端口（DNS）</span></span>
 			<input id="view_filter" placeholder="BPF" style="width:90px;" />
 			<span class="fg"><select id="view_ip_dir" style="width:48px;"><option value="">两者</option><option value="src">源</option><option value="dst">目的</option></select><input id="view_ip" placeholder="IP" style="width:109px;" /><label style="font-size:12px;margin-left:2px;"><input type="checkbox" id="view_ip_ex" /> 排除</label></span>
