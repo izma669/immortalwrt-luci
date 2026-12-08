@@ -423,7 +423,7 @@ $Id$
 				for (i = 0; i < rows.length; i++) {
 					var s = rows[i];
 					h += '<p><table border="1" cellpadding="5">' +
-						row('序号', i + 1) + row('协议', s.proto) + row('本地地址', s.local) + row('远程地址', s.remote) +
+						row('序号', i + 1) + row('协议', s.proto) + row('原地址', s.local) + row('目标地址', s.remote) +
 						row('本地端口', s.lport) + row('远程端口', s.rport) + row('数据包', s.count + ' 个') +
 						row('数据大小', s.bytes + ' 字节') + row('捕获时间', s.start) + row('末包时间', s.end) +
 						'</table><p>';
@@ -508,8 +508,8 @@ $Id$
 			'.dmbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}.viewbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}</style>' +
 			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
 			'<colgroup><col style="width:40px"><col style="width:50px"><col style="width:' + lw + 'px"><col style="width:120px"><col style="width:80px"><col style="width:' + rw + 'px"><col style="width:120px"><col style="width:80px"><col style="width:55px"><col style="width:75px"><col style="width:160px"><col style="width:160px"></colgroup>' +
-			'<thead><tr><th>#</th>' + th('协议','proto') + th('本地地址','local') + th('本地主机名','local_name') + th('本地端口','lport') +
-			th('远程地址','remote') + th('远程主机名','remote_name') + th('远程端口','rport') + th('包数','count') + th('字节','bytes') +
+			'<thead><tr><th>#</th>' + th('协议','proto') + th('原地址','local') + th('本地主机名','local_name') + th('本地端口','lport') +
+			th('目标地址','remote') + th('远程主机名','remote_name') + th('远程端口','rport') + th('包数','count') + th('字节','bytes') +
 			th('捕获时间','start') + th('结束时间','end') + '</tr></thead><tbody>';
 		for (var k = 0; k < viewSessions.length; k++) {
 			var s = viewSessions[k];
