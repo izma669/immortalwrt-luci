@@ -504,9 +504,7 @@ $Id$
 					var startW = parseFloat(cols[i].style.width) || Math.round(ths[i].getBoundingClientRect().width) || 80;
 					var startNext = parseFloat(cols[i + 1].style.width) || Math.round(ths[i + 1].getBoundingClientRect().width) || 80;
 					function move(ev) {
-						var w = Math.max(40, startW + (ev.clientX - startX));
-						cols[i].style.width = w + 'px';
-						cols[i + 1].style.width = Math.max(40, startNext - (w - startW)) + 'px';
+						cols[i].style.width = Math.max(40, startW + (ev.clientX - startX)) + 'px';
 					}
 					function up() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); save(); }
 					document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
@@ -806,7 +804,7 @@ $Id$
 </div>
 <div id="tcpdump_dir_modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:9999;">
 	<div style="background:#fff;margin:60px auto;width:560px;max-height:80vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;">
-		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;">
+		<div style="padding:8px 12px;background:#f5f5f5;border-bottom:1px solid #ddd;display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap;">
 			<b>选择保存目录</b><span id="dir_cur" style="font-size:12px;color:#666;"></span>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_dir_modal').style.display='none'">关闭</button>
 		</div>
