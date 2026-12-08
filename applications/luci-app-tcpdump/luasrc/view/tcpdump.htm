@@ -538,7 +538,7 @@ $Id$
 		var h = '<style>#tcpdump_view_text table th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1px 0 #ddd;}' +
 			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}#tcpdump_view_text table th{white-space:nowrap;border-right:1px solid #cfcfcf;}#tcpdump_view_text table td{border-right:1px solid #ececec;}.colrs{background:rgba(45,108,223,.10);}.colrs:hover{background:rgba(45,108,223,.30);}#tcpdump_view_text{overflow-y:scroll;scrollbar-gutter:stable;}#tcpdump_detail{overflow:auto;scrollbar-gutter:stable;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}</style>' +
-			'<table class="cbi-section-table" style="width:100%;table-layout:auto;">' +
+			'<table class="cbi-section-table" style="width:auto;table-layout:auto;">' +
 			'<colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup>' +
 			'<thead><tr><th></th><th>#</th>' + thP('时间','time') + thP('协议','proto') + thP('源IP','src') + thP('源主机名','src_name') + thP('源端口','sport') + thP('目标IP','dst') + thP('目标主机名','dst_name') + thP('目标端口','dport') + thP('长度','len') + thP('信息','info') + '</tr></thead><tbody>';
 		for (var i = 0; i < viewPackets.length; i++) {
@@ -568,9 +568,9 @@ $Id$
 		var rw = Math.max(120, Math.min(280, Math.round(maxR * 7.2)));
 		var h = '<style>#tcpdump_view_text table th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1px 0 #ddd;}' +
 			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}' +
-			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}#tcpdump_view_text table th{border-right:1px solid #cfcfcf;}#tcpdump_view_text table td{border-right:1px solid #ececec;}.colrs{background:rgba(45,108,223,.10);}.colrs:hover{background:rgba(45,108,223,.30);}#tcpdump_view_text{overflow-y:scroll;scrollbar-gutter:stable;}#tcpdump_detail{overflow:auto;scrollbar-gutter:stable;}' +
+			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}#tcpdump_view_text table{margin-right:auto;}#tcpdump_view_text table th{border-right:1px solid #cfcfcf;}#tcpdump_view_text table td{border-right:1px solid #ececec;}.colrs{background:rgba(45,108,223,.10);}.colrs:hover{background:rgba(45,108,223,.30);}#tcpdump_view_text{overflow-y:scroll;scrollbar-gutter:stable;}#tcpdump_detail{overflow:auto;scrollbar-gutter:stable;}' +
 			'.dmbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}.viewbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}</style>' +
-			'<table class="cbi-section-table" style="width:100%;table-layout:auto;">' +
+			'<table class="cbi-section-table" style="width:auto;table-layout:auto;">' +
 			'<colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup>' +
 			'<thead><tr><th>#</th>' + th('协议','proto') + th('源地址','local') + th('源主机名','local_name') + th('本地端口','lport') +
 			th('目标地址','remote') + th('目标主机名','remote_name') + th('远程端口','rport') + th('包数','count') + th('字节','bytes') +
