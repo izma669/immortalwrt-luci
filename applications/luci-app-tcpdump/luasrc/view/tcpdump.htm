@@ -380,6 +380,58 @@ $Id$
 		if (viewListMode === 'packet') fm.textContent = '搜索到 ' + lastMatched + ' 个数据包';
 		else fm.textContent = '搜索到 ' + lastMatched + ' 个数据包，' + viewSessions.length + ' 个会话';
 	}
+	var pktSel = {};
+	function togglePkt(i, on) { if (on) pktSel[i] = 1; else delete pktSel[i]; }
+	function toggleAllPkts(on) {
+		pktSel = {};
+		if (!on) return;
+		for (var i = 0; i < viewPackets.length; i++) pktSel[i] = 1;
+		renderPackets();
+	}
+	function csvCell(x) { x = String(x == null ? '' : x); return '"' + x.replace(/"/g, '""') + '"'; }
+	function exportData() {
+		var fmt = (document.getElementById('cap_export_fmt') || {}).value || 'csv';
+		var name = 'capture_export.' + fmt;
+		var rows, html, i;
+		if (viewListMode === 'packet') {
+			rows = [];
+			for (i = 0; i < viewPackets.length; i++) if (Object.keys(pktSel).length === 0 || pktSel[i]) rows.push(viewPackets[i]);
+		} else {
+			rows = viewSessions;
+		}
+		if (!rows.length) { alert('没有可导出的数据'); return; }
+		var content;
+		if (fmt === 'json') {
+			content = JSON.stringify(viewListMode === 'packet' ? rows : rows.map(function(s) {
+				return { proto: s.proto, local: s.local, lport: s.lport, remote: s.remote, rport: s.rport,
+					packets: s.count, bytes: s.bytes, start: s.start, end: s.end };
+			}), null, 2);
+		} else if (fmt === 'html') {
+			html = '<!doctype html><meta charset="utf-8"><title>Capture Export</title><style>body{font:13px sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4px;text-align:left}th{background:#eee}</style><table><tr>';
+			if (viewListMode === 'packet') {
+				html += '<th>时间</th><th>协议</th><th>源IP</th><th>源端口</th><th>目的IP</th><th>目的端口</th><th>长度</th><th>信息</th></tr>';
+				for (i = 0; i < rows.length; i++) { var p = rows[i]; html += '<tr><td>' + capEsc(p.time) + '</td><td>' + capEsc(p.proto) + '</td><td>' + capEsc(p.src) + '</td><td>' + capEsc(p.sport) + '</td><td>' + capEsc(p.dst) + '</td><td>' + capEsc(p.dport) + '</td><td>' + (p.len || 0) + '</td><td>' + capEsc(p.info) + '</td></tr>'; }
+			} else {
+				html += '<th>协议</th><th>本地地址</th><th>本地端口</th><th>远程地址</th><th>远程端口</th><th>包数</th><th>字节</th><th>开始</th><th>结束</th></tr>';
+				for (i = 0; i < rows.length; i++) { var s = rows[i]; html += '<tr><td>' + capEsc(s.proto) + '</td><td>' + capEsc(s.local) + '</td><td>' + capEsc(s.lport) + '</td><td>' + capEsc(s.remote) + '</td><td>' + capEsc(s.rport) + '</td><td>' + s.count + '</td><td>' + s.bytes + '</td><td>' + capEsc(s.start) + '</td><td>' + capEsc(s.end) + '</td></tr>'; }
+			}
+			content = html + '</table>';
+		} else {
+			var lines = [];
+			if (viewListMode === 'packet') {
+				lines.push('time,proto,src,sport,dst,dport,len,info');
+				for (i = 0; i < rows.length; i++) { var p2 = rows[i]; lines.push([p2.time,p2.proto,p2.src,p2.sport,p2.dst,p2.dport,p2.len,p2.info].map(csvCell).join(',')); }
+			} else {
+				lines.push('proto,local,lport,remote,rport,packets,bytes,start,end');
+				for (i = 0; i < rows.length; i++) { var s2 = rows[i]; lines.push([s2.proto,s2.local,s2.lport,s2.remote,s2.rport,s2.count,s2.bytes,s2.start,s2.end].map(csvCell).join(',')); }
+			}
+			content = lines.join('\n');
+		}
+		var blob = new Blob([content], { type: fmt === 'html' ? 'text/html' : (fmt === 'json' ? 'application/json' : 'text/csv') });
+		var a = document.createElement('a');
+		a.href = URL.createObjectURL(blob); a.download = name;
+		document.body.appendChild(a); a.click(); document.body.removeChild(a);
+	}
 	function setListMode(m) {
 		viewListMode = m;
 		var sel = document.getElementById('cap_view');
@@ -405,11 +457,12 @@ $Id$
 			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}#tcpdump_view_text table th{white-space:nowrap;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}</style>' +
 			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
-			'<colgroup><col style="width:40px"><col style="width:200px"><col style="width:55px"><col><col style="width:55px"><col><col style="width:55px"><col style="width:70px"><col style="width:170px"></colgroup>' +
-			'<thead><tr><th>#</th><th>时间</th><th>协议</th><th>源IP</th><th>源端口</th><th>目的IP</th><th>目的端口</th><th>长度</th><th>信息</th></tr></thead><tbody>';
+			'<colgroup><col style="width:28px"><col style="width:40px"><col style="width:200px"><col style="width:55px"><col><col style="width:55px"><col><col style="width:55px"><col style="width:70px"><col style="width:170px"></colgroup>' +
+			'<thead><tr><th></th><th>#</th><th>时间</th><th>协议</th><th>源IP</th><th>源端口</th><th>目的IP</th><th>目的端口</th><th>长度</th><th>信息</th></tr></thead><tbody>';
 		for (var i = 0; i < viewPackets.length; i++) {
 			var p = viewPackets[i];
 			h += '<tr data-i="' + i + '" onclick="selectRawPacket(' + i + ')" style="cursor:pointer;">' +
+				'<td><input type="checkbox" data-pi="' + i + '" ' + (pktSel[i] ? 'checked ' : '') + 'onclick="event.stopPropagation();togglePkt(' + i + ',this.checked)" /></td>' +
 				'<td>' + (i + 1) + '</td><td>' + capEsc(p.time) + '</td><td>' + capEsc(p.proto) + '</td>' +
 				'<td title="' + capEsc(p.src) + '">' + capEsc(p.src) + '</td><td>' + capEsc(p.sport || '-') + '</td>' +
 				'<td title="' + capEsc(p.dst) + '">' + capEsc(p.dst) + '</td><td>' + capEsc(p.dport || '-') + '</td>' +
@@ -717,6 +770,8 @@ $Id$
 				<option value="1000">1000 个包</option>
 			</select>
 			<button type="button" class="cbi-button" onclick="reloadDecode()">处理</button>
+			<select id="cap_export_fmt" style="width:78px;"><option value="csv">CSV</option><option value="json">JSON</option><option value="html">HTML</option></select>
+			<button type="button" class="cbi-button" onclick="exportData()">导出</button>
 			<button type="button" class="cbi-button" id="btn_filter_toggle" onclick="return toggleFilterPanel()">过滤</button>
 			<button type="button" class="cbi-button" onclick="document.getElementById('tcpdump_view_modal').style.display='none'">关闭</button>
 		</div>
