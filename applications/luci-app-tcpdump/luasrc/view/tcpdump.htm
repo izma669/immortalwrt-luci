@@ -475,7 +475,7 @@ $Id$
 		var cols = table.querySelectorAll('colgroup col');
 		var ths = table.querySelectorAll('thead th');
 		if (!cols.length || !ths.length) return;
-		var store = 'tcpdump_colw_v2_' + key;
+		var store = 'tcpdump_colw_v3_' + key;
 		try {
 			var saved = JSON.parse(localStorage.getItem(store) || '{}');
 			for (var k in saved) { if (cols[k] && saved[k] > 30) cols[k].style.width = saved[k] + 'px'; }
@@ -538,8 +538,8 @@ $Id$
 		var h = '<style>#tcpdump_view_text table th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1px 0 #ddd;}' +
 			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}#tcpdump_view_text table th{white-space:nowrap;border-right:1px solid #cfcfcf;}#tcpdump_view_text table td{border-right:1px solid #ececec;}.colrs{background:rgba(45,108,223,.10);}.colrs:hover{background:rgba(45,108,223,.30);}#tcpdump_view_text{overflow-y:scroll;scrollbar-gutter:stable;}#tcpdump_detail{overflow:auto;scrollbar-gutter:stable;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}</style>' +
-			'<table class="cbi-section-table" style="width:100%;min-width:1100px;table-layout:fixed;">' +
-			'<colgroup><col style="width:28px"><col style="width:40px"><col style="width:190px"><col style="width:55px"><col style="width:95px"><col style="width:100px"><col style="width:60px"><col style="width:95px"><col style="width:100px"><col style="width:60px"><col style="width:60px"><col></colgroup>' +
+			'<table class="cbi-section-table" style="width:100%;table-layout:auto;">' +
+			'<colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup>' +
 			'<thead><tr><th></th><th>#</th>' + thP('时间','time') + thP('协议','proto') + thP('源IP','src') + thP('源主机名','src_name') + thP('源端口','sport') + thP('目标IP','dst') + thP('目标主机名','dst_name') + thP('目标端口','dport') + thP('长度','len') + thP('信息','info') + '</tr></thead><tbody>';
 		for (var i = 0; i < viewPackets.length; i++) {
 			var p = viewPackets[i];
@@ -548,7 +548,7 @@ $Id$
 				'<td>' + (i + 1) + '</td><td>' + capEsc(p.time) + '</td><td>' + capEsc(p.proto) + '</td>' +
 				'<td title="' + capEsc(p.src) + '">' + capEsc(p.src) + '</td><td>' + capEsc(p.src_name || '') + '</td><td>' + capEsc(p.sport || '-') + '</td>' +
 				'<td title="' + capEsc(p.dst) + '">' + capEsc(p.dst) + '</td><td>' + capEsc(p.dst_name || '') + '</td><td>' + capEsc(p.dport || '-') + '</td>' +
-				'<td>' + (p.len || 0) + '</td><td title="' + capEsc(p.info) + '">' + capEsc(p.info) + '</td></tr>';
+				'<td>' + (p.len || 0) + '</td><td title="' + capEsc(p.info) + '"><div style="max-width:520px;overflow:hidden;text-overflow:ellipsis;">' + capEsc(p.info) + '</div></td></tr>';
 		}
 		box.innerHTML = h + '</tbody></table>';
 		enableColResize(box, 'pkt');
@@ -570,8 +570,8 @@ $Id$
 			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}#tcpdump_view_text table th{border-right:1px solid #cfcfcf;}#tcpdump_view_text table td{border-right:1px solid #ececec;}.colrs{background:rgba(45,108,223,.10);}.colrs:hover{background:rgba(45,108,223,.30);}#tcpdump_view_text{overflow-y:scroll;scrollbar-gutter:stable;}#tcpdump_detail{overflow:auto;scrollbar-gutter:stable;}' +
 			'.dmbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}.viewbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}</style>' +
-			'<table class="cbi-section-table" style="width:100%;min-width:1200px;table-layout:fixed;">' +
-			'<colgroup><col style="width:40px"><col style="width:55px"><col style="width:' + lw + 'px"><col style="width:110px"><col style="width:60px"><col style="width:' + rw + 'px"><col style="width:110px"><col style="width:60px"><col style="width:55px"><col style="width:75px"><col style="width:160px"><col style="width:160px"></colgroup>' +
+			'<table class="cbi-section-table" style="width:100%;table-layout:auto;">' +
+			'<colgroup><col><col><col><col><col><col><col><col><col><col><col><col></colgroup>' +
 			'<thead><tr><th>#</th>' + th('协议','proto') + th('源地址','local') + th('源主机名','local_name') + th('本地端口','lport') +
 			th('目标地址','remote') + th('目标主机名','remote_name') + th('远程端口','rport') + th('包数','count') + th('字节','bytes') +
 			th('捕获时间','start') + th('结束时间','end') + '</tr></thead><tbody>';
