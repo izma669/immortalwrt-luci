@@ -763,7 +763,7 @@ $Id$
 		if (!bar || !pane) return;
 		try {
 			var h = parseInt(localStorage.getItem('tcpdump_detail_height') || '0', 10);
-			if (h >= 100) pane.style.height = h + 'px';
+			if (h >= 100) { pane.style.height = ''; pane.style.flex = '0 0 ' + h + 'px'; }
 		} catch (e) {}
 		bar.addEventListener('mousedown', function (e) {
 			e.preventDefault();
@@ -771,7 +771,7 @@ $Id$
 			var startH = pane.getBoundingClientRect().height;
 			function move(ev) {
 				var h = Math.max(80, Math.min(window.innerHeight - 200, startH - (ev.clientY - startY)));
-				pane.style.height = h + 'px';
+				pane.style.height = ''; pane.style.flex = '0 0 ' + h + 'px';
 			}
 			function up() {
 				document.removeEventListener('mousemove', move);
