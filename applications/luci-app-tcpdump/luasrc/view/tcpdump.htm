@@ -275,7 +275,7 @@ $Id$
 			date.getHours() + ":" + date.getMinutes() + ":" + date.getSeconds()
 	}
 
-	var viewSessions = [], viewPackets = [], viewMode = 'text', viewListMode = 'session', selIdx = 0, sortKey = 'start', sortAsc = true, currentCap = '', lastMatched = 0;
+	var viewSessions = [], viewPackets = [], viewMode = 'text', viewListMode = 'session', selIdx = 0, sortKey = 'start', sortAsc = true, sortKeyP = 'time', sortAscP = true, currentCap = '', lastMatched = 0;
 	function capEsc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 	function fmtHex(hex) {
 		hex = (hex || '').replace(/[^0-9a-fA-F]/g, '');
@@ -469,15 +469,70 @@ $Id$
 		var head = '时间: ' + p.time + '\n协议: ' + p.proto + '\n源: ' + p.src + ':' + p.sport + '\n目的: ' + p.dst + ':' + p.dport + '\n信息: ' + p.info + '\n\n';
 		document.getElementById('tcpdump_detail').textContent = head + content;
 	}
+	function enableColResize(box, key) {
+		var table = box.querySelector('table');
+		if (!table) return;
+		var cols = table.querySelectorAll('colgroup col');
+		var ths = table.querySelectorAll('thead th');
+		if (!cols.length || !ths.length) return;
+		var store = 'tcpdump_colw_' + key;
+		try {
+			var saved = JSON.parse(localStorage.getItem(store) || '{}');
+			for (var k in saved) { if (cols[k] && saved[k] > 30) cols[k].style.width = saved[k] + 'px'; }
+		} catch (e) {}
+		function save() {
+			var o = {};
+			for (var i = 0; i < cols.length; i++) o[i] = parseFloat(cols[i].style.width) || 0;
+			try { localStorage.setItem(store, JSON.stringify(o)); } catch (e) {}
+		}
+		for (var i = 0; i < ths.length && i < cols.length - 1; i++) {
+			(function (i) {
+				var th = ths[i];
+				th.style.position = 'relative';
+				var h = document.createElement('div');
+				h.className = 'colrs';
+				h.style.cssText = 'position:absolute;right:-2px;top:0;width:7px;height:100%;cursor:col-resize;z-index:6;';
+				h.title = '拖动调整列宽';
+				h.addEventListener('click', function(e){ e.stopPropagation(); });
+				th.appendChild(h);
+				h.addEventListener('mousedown', function (e) {
+					e.preventDefault(); e.stopPropagation();
+					var startX = e.clientX;
+					var startW = Math.round(ths[i].getBoundingClientRect().width) || 80;
+					function move(ev) { cols[i].style.width = Math.max(40, startW + (ev.clientX - startX)) + 'px'; }
+					function up() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); save(); }
+					document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+				});
+			})(i);
+		}
+	}
+	function thP(label, key) {
+		var arrow = (sortKeyP === key) ? (sortAscP ? ' ▲' : ' ▼') : '';
+		return '<th style="cursor:pointer;" onclick="sortPacketList(\'' + key + '\')">' + label + arrow + '</th>';
+	}
+	function sortPacketList(key) {
+		if (sortKeyP === key) sortAscP = !sortAscP; else { sortKeyP = key; sortAscP = true; }
+		viewPackets.sort(function(a, b) {
+			var av = a[key] == null ? '' : a[key], bv = b[key] == null ? '' : b[key];
+			if (key === 'sport' || key === 'dport' || key === 'len') { av = parseInt(av, 10) || 0; bv = parseInt(bv, 10) || 0; }
+			if (av < bv) return sortAscP ? -1 : 1;
+			if (av > bv) return sortAscP ? 1 : -1;
+			return 0;
+		});
+		var pbox = document.getElementById('tcpdump_view_text');
+		var psl = pbox ? pbox.scrollLeft : 0;
+		selIdx = 0; renderPacketList();
+		if (pbox) { pbox.scrollLeft = psl; pbox.scrollTop = 0; }
+	}
 	function renderPacketList() {
 		var box = document.getElementById('tcpdump_view_text');
 		if (!viewPackets.length) { box.textContent = '没有可显示的数据'; return; }
 		var h = '<style>#tcpdump_view_text table th{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 1px 0 #ddd;}' +
-			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}#tcpdump_view_text table th{white-space:nowrap;}' +
+			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}#tcpdump_view_text table th{white-space:nowrap;border-right:1px solid #cfcfcf;}#tcpdump_view_text table td{border-right:1px solid #ececec;}.colrs{background:rgba(45,108,223,.10);}.colrs:hover{background:rgba(45,108,223,.30);}#tcpdump_view_text{overflow-y:scroll;scrollbar-gutter:stable;}#tcpdump_detail{overflow:auto;scrollbar-gutter:stable;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}</style>' +
-			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
+			'<table class="cbi-section-table" style="width:100%;min-width:1100px;table-layout:fixed;">' +
 			'<colgroup><col style="width:28px"><col style="width:40px"><col style="width:200px"><col style="width:55px"><col><col style="width:120px"><col style="width:55px"><col><col style="width:120px"><col style="width:55px"><col style="width:70px"><col style="width:170px"></colgroup>' +
-			'<thead><tr><th></th><th>#</th><th>时间</th><th>协议</th><th>源IP</th><th>源主机名</th><th>源端口</th><th>目的IP</th><th>目的主机名</th><th>目的端口</th><th>长度</th><th>信息</th></tr></thead><tbody>';
+			'<thead><tr><th></th><th>#</th>' + thP('时间','time') + thP('协议','proto') + thP('源IP','src') + thP('源主机名','src_name') + thP('源端口','sport') + thP('目标IP','dst') + thP('目标主机名','dst_name') + thP('目标端口','dport') + thP('长度','len') + thP('信息','info') + '</tr></thead><tbody>';
 		for (var i = 0; i < viewPackets.length; i++) {
 			var p = viewPackets[i];
 			h += '<tr data-i="' + i + '" onclick="selectRawPacket(' + i + ')" style="cursor:pointer;">' +
@@ -488,6 +543,7 @@ $Id$
 				'<td>' + (p.len || 0) + '</td><td title="' + capEsc(p.info) + '">' + capEsc(p.info) + '</td></tr>';
 		}
 		box.innerHTML = h + '</tbody></table>';
+		enableColResize(box, 'pkt');
 		selectRawPacket(selIdx < viewPackets.length ? selIdx : 0);
 	}
 	function renderPackets() {
@@ -506,10 +562,10 @@ $Id$
 			'#tcpdump_view_text table td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 6px;}' +
 			'#tcpdump_view_text tr.sel td{background:#b6d4fe !important;}' +
 			'.dmbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}.viewbtn.active{background:#2d6cdf !important;color:#fff !important;border-color:#2d6cdf !important;}</style>' +
-			'<table class="cbi-section-table" style="width:100%;table-layout:fixed;">' +
+			'<table class="cbi-section-table" style="width:100%;min-width:1200px;table-layout:fixed;">' +
 			'<colgroup><col style="width:40px"><col style="width:50px"><col style="width:' + lw + 'px"><col style="width:120px"><col style="width:80px"><col style="width:' + rw + 'px"><col style="width:120px"><col style="width:80px"><col style="width:55px"><col style="width:75px"><col style="width:160px"><col style="width:160px"></colgroup>' +
-			'<thead><tr><th>#</th>' + th('协议','proto') + th('原地址','local') + th('本地主机名','local_name') + th('本地端口','lport') +
-			th('目标地址','remote') + th('远程主机名','remote_name') + th('远程端口','rport') + th('包数','count') + th('字节','bytes') +
+			'<thead><tr><th>#</th>' + th('协议','proto') + th('源地址','local') + th('源主机名','local_name') + th('本地端口','lport') +
+			th('目标地址','remote') + th('目标主机名','remote_name') + th('远程端口','rport') + th('包数','count') + th('字节','bytes') +
 			th('捕获时间','start') + th('结束时间','end') + '</tr></thead><tbody>';
 		for (var k = 0; k < viewSessions.length; k++) {
 			var s = viewSessions[k];
@@ -519,6 +575,7 @@ $Id$
 				'<td>' + s.count + '</td><td>' + s.bytes + '</td><td title="' + capEsc(s.start) + '">' + capEsc(s.start) + '</td><td title="' + capEsc(s.end) + '">' + capEsc(s.end) + '</td></tr>';
 		}
 		box.innerHTML = h + '</tbody></table>';
+		enableColResize(box, 'sess');
 		selectPacket(selIdx < viewSessions.length ? selIdx : 0);
 	}
 	function setViewMode(m) {
