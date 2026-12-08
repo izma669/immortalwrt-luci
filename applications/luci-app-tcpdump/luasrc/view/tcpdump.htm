@@ -757,7 +757,33 @@ $Id$
 		if (btn) btn.className = 'cbi-button';
 		reloadDecode();
 	}
+	function initDetailSplitter() {
+		var bar = document.getElementById('tcpdump_splitter');
+		var pane = document.getElementById('tcpdump_detail_pane');
+		if (!bar || !pane) return;
+		try {
+			var h = parseInt(localStorage.getItem('tcpdump_detail_height') || '0', 10);
+			if (h >= 100) pane.style.height = h + 'px';
+		} catch (e) {}
+		bar.addEventListener('mousedown', function (e) {
+			e.preventDefault();
+			var startY = e.clientY;
+			var startH = pane.getBoundingClientRect().height;
+			function move(ev) {
+				var h = Math.max(80, Math.min(window.innerHeight - 200, startH - (ev.clientY - startY)));
+				pane.style.height = h + 'px';
+			}
+			function up() {
+				document.removeEventListener('mousemove', move);
+				document.removeEventListener('mouseup', up);
+				try { localStorage.setItem('tcpdump_detail_height', Math.round(pane.getBoundingClientRect().height)); } catch (e) {}
+			}
+			document.addEventListener('mousemove', move);
+			document.addEventListener('mouseup', up);
+		});
+	}
 	window.addEventListener('load', initFilterPanel);
+	window.addEventListener('load', initDetailSplitter);
 
 	function capture_view(cap_name) {
 		var modal = document.getElementById('tcpdump_view_modal');
@@ -883,7 +909,8 @@ $Id$
 		</div>
 		<div id="tcpdump_filter_panel"><button type="button" class="cbi-button cbi-button-apply" id="btn_apply_filters" onclick="applyFilters()">套用规则</button></div>
 		<div id="tcpdump_view_text" style="margin:0;padding:0;overflow:auto;font-size:12px;line-height:1.35;flex:1;min-height:0;"></div>
-		<div style="border-top:1px solid #ddd;height:35%;min-height:180px;display:flex;flex-direction:column;background:#fff;">
+		<div id="tcpdump_splitter" style="height:6px;flex:0 0 auto;cursor:row-resize;background:#d9d9d9;border-top:1px solid #bbb;" title="拖动调整详情高度"></div>
+		<div id="tcpdump_detail_pane" style="border-top:1px solid #ddd;height:35%;min-height:120px;display:flex;flex-direction:column;background:#fff;">
 			<div style="padding:4px 10px;font-size:12px;color:#666;display:flex;align-items:center;gap:10px;">详情
 				<span id="detail_btns">
 					<button type="button" class="cbi-button dmbtn active" data-mode="auto" onclick="setViewMode('auto')">自动</button>
