@@ -502,7 +502,12 @@ $Id$
 					}
 					var startX = e.clientX;
 					var startW = parseFloat(cols[i].style.width) || Math.round(ths[i].getBoundingClientRect().width) || 80;
-					function move(ev) { cols[i].style.width = Math.max(40, startW + (ev.clientX - startX)) + 'px'; }
+					var startNext = parseFloat(cols[i + 1].style.width) || Math.round(ths[i + 1].getBoundingClientRect().width) || 80;
+					function move(ev) {
+						var w = Math.max(40, startW + (ev.clientX - startX));
+						cols[i].style.width = w + 'px';
+						cols[i + 1].style.width = Math.max(40, startNext - (w - startW)) + 'px';
+					}
 					function up() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); save(); }
 					document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
 				});
