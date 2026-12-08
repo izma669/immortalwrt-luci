@@ -475,7 +475,7 @@ $Id$
 		var cols = table.querySelectorAll('colgroup col');
 		var ths = table.querySelectorAll('thead th');
 		if (!cols.length || !ths.length) return;
-		var store = 'tcpdump_colw_v3_' + key;
+		var store = 'tcpdump_colw_v4_' + key;
 		try {
 			var saved = JSON.parse(localStorage.getItem(store) || '{}');
 			for (var k in saved) { if (cols[k] && saved[k] > 30) cols[k].style.width = saved[k] + 'px'; }
