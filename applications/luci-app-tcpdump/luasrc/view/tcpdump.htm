@@ -404,26 +404,36 @@ $Id$
 		if (fmt === 'json') {
 			content = JSON.stringify(rows, null, 2);
 		} else if (fmt === 'html') {
-			var h = '<!doctype html><meta charset="utf-8"><title>Capture Export</title><style>body{font:13px sans-serif}table{border-collapse:collapse;margin-bottom:12px}th,td{border:1px solid #ccc;padding:4px;text-align:left;vertical-align:top}th{background:#eee}pre{background:#f7f7f7;border:1px solid #ddd;padding:8px;white-space:pre-wrap;word-break:break-all}</style>';
+			var h = '<!doctype html><html><head><meta charset="utf-8"><title>数据包流报告</title></head><body><h3>数据包流报告</h3>';
+			function row(k, v) { return '<tr><td bgcolor="#E0E0E0" nowrap><b>' + k + '</b><td nowrap>' + capEsc(v == null ? '' : v); }
 			if (viewListMode === 'packet') {
 				for (i = 0; i < rows.length; i++) {
 					var p = rows[i];
-					h += '<h2>数据包 ' + (parseInt(Object.keys(pktSel)[i], 10) + 1) + '</h2><table>' +
-						'<tr><th>时间</th><td>' + capEsc(p.time) + '</td></tr>' +
-						'<tr><th>协议</th><td>' + capEsc(p.proto) + '</td></tr>' +
-						'<tr><th>源</th><td>' + capEsc(p.src) + ':' + capEsc(p.sport) + '</td></tr>' +
-						'<tr><th>目的</th><td>' + capEsc(p.dst) + ':' + capEsc(p.dport) + '</td></tr>' +
-						'<tr><th>长度</th><td>' + (p.len || 0) + '</td></tr>' +
-						'<tr><th>信息</th><td>' + capEsc(p.info) + '</td></tr></table>' +
-						'<h3>ASCII</h3><pre>' + capEsc(p.payload || '') + '</pre>' +
-						'<h3>十六进制</h3><pre>' + capEsc(fmtHex(p.hex || '')) + '</pre>';
+					var ls = isLocal(p.src) || !isLocal(p.dst);
+					h += '<p><table border="1" cellpadding="5">' +
+						row('序号', parseInt(Object.keys(pktSel)[i], 10) + 1) +
+						row('协议', p.proto) + row('本地地址', ls ? p.src : p.dst) + row('远程地址', ls ? p.dst : p.src) +
+						row('本地端口', ls ? p.sport : p.dport) + row('远程端口', ls ? p.dport : p.sport) +
+						row('数据大小', (p.len || 0) + ' 字节') + row('捕获时间', p.time) +
+						row('信息', p.info) + '</table><p>' +
+						'<table style="background-color:#f8f8f8;color:#00C0FF"><tr><td><pre>[' + capEsc(p.time) + ']</pre></td></tr></table><p>' +
+						'<table style="background-color:#f8f8f8;color:#0000FF"><tr><td><pre>' + capEsc(fmtHex(p.hex || '')) + '</pre></td></tr></table><p>';
 				}
 			} else {
-				h += '<table><tr><th>协议</th><th>本地地址</th><th>本地端口</th><th>远程地址</th><th>远程端口</th><th>包数</th><th>字节</th><th>开始</th><th>结束</th></tr>';
-				for (i = 0; i < rows.length; i++) { var s2 = rows[i]; h += '<tr><td>' + capEsc(s2.proto) + '</td><td>' + capEsc(s2.local) + '</td><td>' + capEsc(s2.lport) + '</td><td>' + capEsc(s2.remote) + '</td><td>' + capEsc(s2.rport) + '</td><td>' + s2.count + '</td><td>' + s2.bytes + '</td><td>' + capEsc(s2.start) + '</td><td>' + capEsc(s2.end) + '</td></tr>'; }
-				h += '</table>';
+				for (i = 0; i < rows.length; i++) {
+					var s = rows[i];
+					h += '<p><table border="1" cellpadding="5">' +
+						row('序号', i + 1) + row('协议', s.proto) + row('本地地址', s.local) + row('远程地址', s.remote) +
+						row('本地端口', s.lport) + row('远程端口', s.rport) + row('数据包', s.count + ' 个') +
+						row('数据大小', s.bytes + ' 字节') + row('捕获时间', s.start) + row('末包时间', s.end) +
+						'</table><p>';
+					for (var pi = 0; pi < s.hexs.length; pi++) {
+						h += '<table style="background-color:#f8f8f8;color:#00C0FF"><tr><td><pre>[' + capEsc(s.start) + ']</pre></td></tr></table><p>' +
+							'<table style="background-color:#f8f8f8;color:#0000FF"><tr><td><pre>' + capEsc(fmtHex(s.hexs[pi])) + '</pre></td></tr></table><p>';
+					}
+				}
 			}
-			content = h;
+			content = h + '</body></html>';
 		} else {
 			var lines = [];
 			if (viewListMode === 'packet') {
