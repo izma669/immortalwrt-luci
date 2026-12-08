@@ -546,7 +546,7 @@ $Id$
 				'<td>' + (i + 1) + '</td><td>' + capEsc(p.time) + '</td><td>' + capEsc(p.proto) + '</td>' +
 				'<td title="' + capEsc(p.src) + '">' + capEsc(p.src) + '</td><td>' + capEsc(p.src_name || '') + '</td><td>' + capEsc(p.sport || '-') + '</td>' +
 				'<td title="' + capEsc(p.dst) + '">' + capEsc(p.dst) + '</td><td>' + capEsc(p.dst_name || '') + '</td><td>' + capEsc(p.dport || '-') + '</td>' +
-				'<td>' + (p.len || 0) + '</td><td title="' + capEsc(p.info) + '"><div style="max-width:520px;overflow:hidden;text-overflow:ellipsis;">' + capEsc(p.info) + '</div></td></tr>';
+				'<td>' + (p.len || 0) + '</td><td title="' + capEsc(p.info) + '">' + capEsc(p.info) + '</td></tr>';
 		}
 		box.innerHTML = h + '</tbody></table>';
 		enableColResize(box, 'pkt');
