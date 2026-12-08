@@ -485,7 +485,7 @@ $Id$
 			for (var i = 0; i < cols.length; i++) o[i] = parseFloat(cols[i].style.width) || 0;
 			try { localStorage.setItem(store, JSON.stringify(o)); } catch (e) {}
 		}
-		for (var i = 0; i < ths.length && i < cols.length - 1; i++) {
+		for (var i = 0; i < ths.length && i < cols.length; i++) {
 			(function (i) {
 				var th = ths[i];
 				th.style.position = 'relative';
