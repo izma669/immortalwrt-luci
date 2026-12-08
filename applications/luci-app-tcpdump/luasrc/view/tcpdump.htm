@@ -514,7 +514,7 @@ $Id$
 		for (var k = 0; k < viewSessions.length; k++) {
 			var s = viewSessions[k];
 			h += '<tr data-i="' + k + '" onclick="selectPacket(' + k + ')" style="cursor:pointer;">' +
-				'<td>' + (k + 1) + '</td><td>' + capEsc(s.proto) + '</td><td title="' + capEsc(s.local) + '">' + capEsc(s.local) + '</td><td>' + capEsc(s.lport || '-') + '</td>' +
+				'<td>' + (k + 1) + '</td><td>' + capEsc(s.proto) + '</td><td title="' + capEsc(s.local) + '">' + capEsc(s.local) + '</td><td>' + capEsc(s.local_name || '') + '</td><td>' + capEsc(s.lport || '-') + '</td>' +
 				'<td title="' + capEsc(s.remote) + '">' + capEsc(s.remote) + '</td><td>' + capEsc(s.remote_name || '') + '</td><td>' + capEsc(s.rport || '-') + '</td>' +
 				'<td>' + s.count + '</td><td>' + s.bytes + '</td><td title="' + capEsc(s.start) + '">' + capEsc(s.start) + '</td><td title="' + capEsc(s.end) + '">' + capEsc(s.end) + '</td></tr>';
 		}
