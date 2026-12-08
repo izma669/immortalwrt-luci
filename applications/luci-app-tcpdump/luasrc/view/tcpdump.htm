@@ -497,8 +497,11 @@ $Id$
 				th.appendChild(h);
 				h.addEventListener('mousedown', function (e) {
 					e.preventDefault(); e.stopPropagation();
+					for (var j = 0; j < cols.length; j++) {
+						if (ths[j]) cols[j].style.width = Math.round(ths[j].getBoundingClientRect().width) + 'px';
+					}
 					var startX = e.clientX;
-					var startW = Math.round(ths[i].getBoundingClientRect().width) || 80;
+					var startW = parseFloat(cols[i].style.width) || Math.round(ths[i].getBoundingClientRect().width) || 80;
 					function move(ev) { cols[i].style.width = Math.max(40, startW + (ev.clientX - startX)) + 'px'; }
 					function up() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); save(); }
 					document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
